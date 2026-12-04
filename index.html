@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SORA - Study Buddy</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff6fae">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="topBar"><span>💖 SORA <b id="level">1</b></span><span>🔥 <span id="streak">0</span> • 🍅 <span id="pomoCount">0</span></span></div>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="soraCard">
+    <img id="soraImg" src="assets/sora/sora-normal.png" alt="SORA" onerror="this.src='https://via.placeholder.com/150/ff6fae/ffffff?text=SORA'">
+    <div id="moodLabel" style="font-size:13px;color:var(--muted);margin-top:6px;">SORA</div>
+    <h3 id="soraName">SORA</h3>
+    <p id="soraText">Hmph. Let's study. Don't make me wait.</p>
+    <div class="row">
+      <button onclick="talkSora()">💬 Talk</button>
+      <button onclick="roastMe()" class="secondary">😤 Roast Me</button>
+    </div>
+    <div class="row">
+      <button onclick="showScreen('focus')" class="secondary">🍅 Start Focus</button>
+      <button onclick="showScreen('cards')" class="secondary">📚 Cards</button>
+    </div>
+  </div>
+
+  <div class="statsRow">
+    <div class="stat">⭐ Level<br><b id="level2">1</b></div>
+    <div class="stat">✨ XP<br><b id="xp">0</b></div>
+    <div class="stat">🔥 Streak<br><b id="streak2">0</b></div>
+  </div>
+  <div class="xpBarWrap"><div class="xpBar" id="xpBar"></div></div>
+
+  <div class="card"><h3>📅 Exam Countdown</h3><p id="examCountdown">No exam set yet. Set one below!</p><input type="date" id="examInput"><button onclick="setExamDate()">Set Exam Date 📅</button></div>
+
+  <div class="card"><h3>🎯 Today's Quests</h3><div id="questList"></div><div class="xpBarWrap"><div class="xpBar" id="questBar"></div></div><p id="questText" style="font-size:13px;color:var(--muted);margin:0;">0/3 quests done</p></div>
+
+  <div class="card"><h3>📊 This Week</h3><div id="weekChart"></div><p id="totalMins" style="font-size:13px;color:var(--muted);"></p></div>
+
+  <div class="card"><h3>🏅 Achievements</h3><div id="achList"></div></div>
+
+  <div class="card"><button onclick="copyStats()">📋 Copy My Stats</button></div>
+</div>
+
+<!-- FOCUS -->
+<div id="screen-focus" class="screen">
+  <div class="card"><h3>🍅 Pomodoro Timer</h3><div class="timer" id="timer">25:00</div><p id="modeLabel">FOCUS MODE</p>
+    <div class="row"><select id="focusSelect" onchange="resetTimer()"><option value="15">15 min Focus</option><option value="25" selected>25 min Focus</option><option value="50">50 min Focus</option></select><select id="breakSelect" onchange="resetTimer()"><option value="5" selected>5 min Break</option><option value="10">10 min Break</option><option value="15">15 min Break</option></select></div>
+    <div class="row"><button onclick="startTimer()">▶ Start</button><button onclick="pauseTimer()" class="secondary">⏸ Pause</button></div>
+    <div class="row"><button onclick="resetTimer()" class="secondary">↺ Reset</button><button onclick="switchMode()" id="switchBtn" class="secondary">Switch to Break</button></div>
+    <button onclick="toggleFocusMode()" class="secondary">🔒 Focus Lock Mode</button>
+  </div>
+  <div class="card"><h3>🎵 Sounds</h3><div class="row"><button onclick="toggleRain()" id="rainBtn">🌧 Rain: OFF</button><button onclick="testSound()" class="secondary">🔊 Test Sounds</button></div><audio id="rainAudio" loop><source src="https://www.soundjay.com/nature/rain-01.mp3" type="audio/mpeg"></audio><p style="font-size:12px;color:var(--muted);margin:0;">Rain needs internet on first play. All other sounds work offline.</p></div>
+  <div class="card"><h3>🎯 Quests</h3><div id="questList2"></div></div>
+</div>
+
+<!-- CARDS -->
+<div id="screen-cards" class="screen">
+  <div class="card"><h3>📚 Flashcards</h3>
+    <select id="packSelect" onchange="loadPackFromSelect()"><option value="general">General</option><option value="bio">Biology</option><option value="maths">Maths</option><option value="commerce">Commerce</option></select>
+    <div class="flashCard" id="flashCard" onclick="flipCard()">Tap to flip!</div>
+    <p id="cardCount" style="text-align:center;font-size:13px;color:var(--muted);">Card 1 / 10</p>
+    <div class="row"><button onclick="flipCard()">🔄 Flip</button><button onclick="shuffleCards()" class="secondary">🔀 Shuffle</button></div>
+    <div class="row"><button onclick="markWrong()" style="background:var(--red);">✗ Wrong</button><button onclick="markRight()" style="background:var(--green);">✓ Right</button></div>
+    <div class="row"><button onclick="nextCard()" class="secondary">Next →</button><button onclick="editCard()" class="secondary">✏️ Edit</button><button onclick="deleteOneCard()" class="secondary">🗑 Delete</button></div>
+  </div>
+  <div class="card"><h3>➕ Add Your Own Card</h3><input id="qInput" placeholder="Question..."><input id="aInput" placeholder="Answer..."><button onclick="addCard()">Add Card ➕</button><button onclick="clearCards()" class="secondary">Clear My Cards</button></div>
+</div>
+
+<!-- QUESTS / STATS -->
+<div id="screen-quests" class="screen">
+  <div class="card"><h3>🎯 Today's Quests</h3><div id="questList3"></div></div>
+  <div class="card"><h3>📊 Weekly Chart</h3><div id="weekChart2"></div><p id="totalMins2" style="font-size:13px;color:var(--muted);"></p></div>
+  <div class="card"><h3>🏅 Achievements</h3><div id="achList2"></div></div>
+  <div class="card"><h3>📋 Share</h3><button onclick="copyStats()">Copy My Stats 📋</button></div>
+</div>
+
+<!-- SETTINGS -->
+<div id="screen-settings" class="screen">
+  <div class="card"><h3>👤 Your SORA</h3><input id="nameInput" placeholder="Name your SORA..." value="SORA"><button onclick="saveName()">Save Name 💖</button>
+    <p style="font-size:13px;color:var(--muted);">Change SORA's picture:</p><input type="file" accept="image/*" onchange="uploadSora(event)"><button onclick="resetSoraImg()" class="secondary">Reset to Default Image</button>
+  </div>
+  <div class="card"><h3>🎨 Theme</h3>
+    <div class="row"><button class="themeBtn" data-theme="light" onclick="setTheme('light')">Light ☀️</button><button class="themeBtn" data-theme="dark" onclick="setTheme('dark')">Dark 🌙</button><button class="themeBtn" data-theme="auto" onclick="setTheme('auto')">Auto 🔄</button></div>
+    <div class="row"><button class="themeBtn" data-theme="sakura" onclick="setTheme('sakura')">Sakura 🌸</button><button class="themeBtn" data-theme="midnight" onclick="setTheme('midnight')">Midnight 💜</button><button class="themeBtn" data-theme="ocean" onclick="setTheme('ocean')">Ocean 💚</button><button class="themeBtn" data-theme="matcha" onclick="setTheme('matcha')">Matcha 🍵</button></div>
+  </div>
+  <div class="card"><h3>🔊 Sound & Voice</h3>
+    <button onclick="toggleSound()" id="soundBtn">Sound: ON 🔊</button>
+    <button onclick="toggleVoice()" id="voiceBtn">Voice: ON 🎤</button>
+    <button onclick="testSound()" class="secondary">Test All Sounds 🔊</button>
+  </div>
+  <div class="card"><h3>⏰ Reminder</h3><button onclick="setReminder()">Set Daily Reminder ⏰</button></div>
+  <div class="card"><h3>🔍 Debug</h3><button onclick="showDebug()" class="secondary">Run Debug Check</button><div id="debugText"></div></div>
+  <div class="card"><h3>📱 Install App</h3><button onclick="showInstall()" class="secondary">How to Install as App</button><div id="installHelp" style="display:none;font-size:13px;line-height:1.6;">On Android Chrome: Tap ⋮ menu → Add to Home Screen → Install.<br>On iPhone Safari: Tap Share → Add to Home Screen.</div></div>
+  <div class="card"><h3>⚠️ Danger Zone</h3><button onclick="resetAll()" style="background:var(--red);">Reset Everything</button></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottomNav">
+  <button class="navBtn active" id="nav-home" onclick="showScreen('home')">🏠<br>Home</button>
+  <button class="navBtn" id="nav-focus" onclick="showScreen('focus')">🍅<br>Focus</button>
+  <button class="navBtn" id="nav-cards" onclick="showScreen('cards')">📚<br>Cards</button>
+  <button class="navBtn" id="nav-quests" onclick="showScreen('quests')">🎯<br>Quests</button>
+  <button class="navBtn" id="nav-settings" onclick="showScreen('settings')">⚙️<br>Settings</button>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- SETUP MODAL -->
+<div id="setupModal" class="modal hidden"><div class="modalBox"><h2>Welcome to SORA! 💖</h2><p>Pick a study pack to start:</p><button onclick="pickPack('general')">📚 General</button><button onclick="pickPack('bio')">🧬 Biology</button><button onclick="pickPack('maths')">🔢 Maths</button><button onclick="pickPack('commerce')">💼 Commerce</button><button onclick="skipModal()" class="secondary">Skip for now</button></div></div>
+
+<script src="data/quotes.js"></script>
+<script src="data/flashcards.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
