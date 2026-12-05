@@ -47,8 +47,9 @@ function render(){window.userXP=state.xp;if($('xp'))$('xp').textContent=state.xp
 function showPage(name,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+name);if(target)target.classList.add('active');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(name==='cards'&&!currentDeck.length)loadDeck();}
 function toggleVoice(){state.voice=!state.voice;save();render();if(!state.voice&&'speechSynthesis'in window)speechSynthesis.cancel();}
 function toggleSound(){state.sound=!state.sound;save();render();}
-function setTheme(bg,accent){document.body.style.background=bg;document.documentElement.style.setProperty('--pink',accent);document.documentElement.style.setProperty('--accent',accent);state.theme=bg+'|'+accent;save();}
-function restoreTheme(){if(!state.theme||state.theme==='pink')return;const p=state.theme.split('|');if(p.length===2){document.body.style.background=p[0];document.documentElement.style.setProperty('--pink',p[1]);document.documentElement.style.setProperty('--accent',p[1]);}}
+function applyTheme(bg,accent){document.body.style.background=bg;document.body.style.color=bg==='#2b2b3a'?'#fff':'#333';document.documentElement.style.setProperty('--pink',accent);document.documentElement.style.setProperty('--accent',accent);document.querySelectorAll('button:not(.secondary)').forEach(b=>b.style.background=accent);}
+function setTheme(bg,accent){applyTheme(bg,accent);state.theme=bg+'|'+accent;save();}
+function restoreTheme(){if(!state.theme||state.theme==='pink')return;const p=state.theme.split('|');if(p.length===2)applyTheme(p[0],p[1]);}
 function restoreTimer(){if(state.timerDeadline&&state.timerDeadline>Date.now()){timerRunning=true;timerSec=Math.max(0,Math.ceil((state.timerDeadline-Date.now())/1000));timerInt=setInterval(tickPomodoro,250);}else if(state.timerDeadline){timerSec=0;finishPomodoro();}else timerSec=Math.max(0,Number(state.timerRemaining)||pomodoroLen*60);updateTimerDisplay();}
 if('serviceWorker'in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SORA offline cache unavailable.',e)));}
 resetQuests();restoreTheme();render();restoreTimer();if(typeof onAppOpen==='function')onAppOpen();
