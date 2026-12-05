@@ -1,7 +1,7 @@
 /* SORA Study Rival — stabilized app runtime */
 'use strict';
 const STORAGE_KEY='sora_v14';
-const DEFAULT_STATE={xp:0,level:1,streak:0,lastDay:'',minutes:{},quests:[],questDate:'',ach:[],custom:[],voice:true,sound:true,examDate:'',examName:'',theme:'pink',pomodoroLen:25,currentBet:0,timerRemaining:1500,timerDeadline:0};
+const DEFAULT_STATE={xp:0,level:1,streak:0,lastDay:'',minutes:{},quests:[],questDate:'',ach:[],custom:[],voice:true,sound:true,examDate:'',examName:'',theme:'midnight',pomodoroLen:25,currentBet:0,timerRemaining:1500,timerDeadline:0};
 function readState(){try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');return {...DEFAULT_STATE,...s,minutes:s.minutes&&typeof s.minutes==='object'?s.minutes:{},quests:Array.isArray(s.quests)?s.quests:[],ach:Array.isArray(s.ach)?s.ach:[],custom:Array.isArray(s.custom)?s.custom:[]};}catch(e){console.warn('SORA saved data could not be read.',e);return {...DEFAULT_STATE,minutes:{},quests:[],ach:[],custom:[]};}}
 let state=readState(),timerSec=Math.max(0,Number(state.timerRemaining)||1500),timerInt=null,timerRunning=false,pomodoroLen=Math.max(1,Number(state.pomodoroLen)||25);
 let currentCard=0,cardScore=0,currentDeck=[],flipped=false,currentBet=Math.max(0,Number(state.currentBet)||0);
@@ -47,9 +47,10 @@ function render(){window.userXP=state.xp;if($('xp'))$('xp').textContent=state.xp
 function showPage(name,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+name);if(target)target.classList.add('active');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(name==='cards'&&!currentDeck.length)loadDeck();}
 function toggleVoice(){state.voice=!state.voice;save();render();if(!state.voice&&'speechSynthesis'in window)speechSynthesis.cancel();}
 function toggleSound(){state.sound=!state.sound;save();render();}
-function applyTheme(bg,accent){document.body.style.background=bg;document.body.style.color=bg==='#2b2b3a'?'#fff':'#333';document.querySelectorAll('.card,#rival-box,#bubble').forEach(el=>el.style.color='#333');document.documentElement.style.setProperty('--pink',accent);document.documentElement.style.setProperty('--accent',accent);document.querySelectorAll('button:not(.secondary)').forEach(b=>b.style.background=accent);}
-function setTheme(bg,accent){applyTheme(bg,accent);state.theme=bg+'|'+accent;save();}
-function restoreTheme(){if(!state.theme||state.theme==='pink')return;const p=state.theme.split('|');if(p.length===2)applyTheme(p[0],p[1]);}
+const THEME_NAMES=['midnight','lavender','aurora','light'];
+function applyTheme(theme='midnight'){const selected=THEME_NAMES.includes(theme)?theme:'midnight';document.documentElement.dataset.theme=selected;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=selected==='lavender'?'#f2efff':selected==='aurora'?'#081e28':selected==='light'?'#f6f7fc':'#0b1022';document.querySelectorAll('.theme-choice').forEach((b,i)=>b.classList.toggle('active',b.getAttribute('onclick')?.includes("'"+selected+"'")));}
+function setTheme(theme){const selected=THEME_NAMES.includes(theme)?theme:'midnight';applyTheme(selected);state.theme=selected;save();}
+function restoreTheme(){const legacy=state.theme&&state.theme.includes('|')?state.theme.split('|')[0]:'#0b1022';const map={'#fff0f5':'lavender','#e8f5ff':'lavender','#f0ffe8':'aurora','#2b2b3a':'midnight'};const saved=THEME_NAMES.includes(state.theme)?state.theme:(map[legacy]||'midnight');applyTheme(saved);state.theme=saved;save();}
 function restoreTimer(){if(state.timerDeadline&&state.timerDeadline>Date.now()){timerRunning=true;timerSec=Math.max(0,Math.ceil((state.timerDeadline-Date.now())/1000));timerInt=setInterval(tickPomodoro,250);}else if(state.timerDeadline){timerSec=0;finishPomodoro();}else timerSec=Math.max(0,Number(state.timerRemaining)||pomodoroLen*60);updateTimerDisplay();}
 if('serviceWorker'in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SORA offline cache unavailable.',e)));}
 resetQuests();restoreTheme();render();restoreTimer();if(typeof onAppOpen==='function')onAppOpen();
