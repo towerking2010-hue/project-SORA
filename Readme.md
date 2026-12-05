@@ -1,16 +1,26 @@
-# SORA v0.1 - Study Buddy
+# SORA — Study Rival
 
-## How to run
-1. Put the 6 SORA images in assets/sora/ as:
-   sora-normal.png, sora-happy.png, sora-angry.png, sora-sleepy.png, sora-proud.png, sora-shocked.png
-2. For sounds, put ding.mp3 and levelup.mp3 in assets/sounds/ (optional, app works without them)
-3. For icons, put icon-192.png and icon-512.png in assets/icons/ (you can reuse sora-normal.png)
-4. Open index.html in Chrome. Done.
+SORA is an offline-first study companion with a tsundere rival character, Pomodoro focus timer, flashcards, daily quests, XP/levels, achievements and a daily rival duel.
 
-## How to install on phone
-1. Open the folder with Chrome, or host it free on Netlify Drop
-2. Chrome menu > Add to Home Screen
-3. It will act like a real app.
+## Run locally
+1. Install Node.js 20 or newer.
+2. Run `npm install`.
+3. Run `npm run build:web`.
+4. Serve the generated `www` folder with any static web server. For example: `npx http-server www`.
+5. Open the local server URL in Chrome. Service workers require localhost or HTTPS.
 
-## How to build APK later
-Wrap same files with Capacitor. No rewrite needed for v0.1.
+Opening `index.html` directly with a `file://` URL may work for basic browsing, but offline caching and installability require localhost or HTTPS.
+
+## Android APK
+See [README-APK.md](README-APK.md). The Android project is generated from the web app using Capacitor; the source web files remain in the repository root.
+
+## Build and test
+- `npm test` — syntax and data smoke tests.
+- `npm run build:web` — copies the app shell into `www/`.
+- GitHub Actions runs the smoke tests and builds a debug APK on pushes and pull requests.
+
+## Data and privacy
+Study progress, settings, custom flashcards and rival progress are stored locally in the browser/app WebView using localStorage. No account or remote AI service is currently required. Clearing app/site storage will erase local progress, so back up device data before clearing it.
+
+## Notes
+Speech uses the voices provided by the device/browser. Japanese speech requires a Japanese voice to be installed. SORA's dialogue is scripted; this version does not connect to a generative AI service.

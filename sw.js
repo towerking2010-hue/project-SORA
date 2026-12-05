@@ -1,5 +1,5 @@
-const CACHE = 'sora-v1-3';
-const FILES = ['./','./index.html','./app.js','./style.css','./manifest.json','./data/quotes.js','./data/flashcards.js','./assets/sora/sora-normal.png','./assets/sora/sora-happy.png','./assets/sora/sora-angry.png','./assets/sora/sora-sleepy.png','./assets/sora/sora-proud.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => k!==CACHE ? caches.delete(k) : null)))); });
-self.addEventListener('fetch', e => { e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))); });
+const CACHE_NAME='sora-shell-v3';
+const APP_SHELL=['./','./index.html','./app.js','./style.css','./manifest.json','./data/quotes.js','./data/flashcards.js','./data/rival.js','./assets/sora/sora-normal.png','./assets/sora/sora-happy.png','./assets/sora/sora-angry.png','./assets/sora/sora-sleepy.png','./assets/sora/sora-proud.png','./assets/sora/sora-shocked.png','./sora-icon.webp'];
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)));self.skipWaiting();});
+self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('sora-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))));self.clients.claim();});
+self.addEventListener('fetch',event=>{if(event.request.method!=='GET')return;const url=new URL(event.request.url);if(url.origin!==self.location.origin)return;event.respondWith(caches.match(event.request).then(hit=>{if(hit)return hit;return fetch(event.request).then(response=>{if(response&&response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(event.request,copy));}return response;}).catch(()=>event.request.mode==='navigate'?caches.match('./index.html'):new Response('',{status:503,statusText:'Offline resource unavailable'}));}));});

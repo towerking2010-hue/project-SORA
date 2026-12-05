@@ -1,30 +1,34 @@
-# SORA v0.4 - MAKE APK
+# Build SORA for Android
 
-### Step 1 - Install tools (ONCE)
-1. Install Node.js LTS from nodejs.org - Restart VS Code after
-2. Install Android Studio from developer.android.com/studio - During install, tick Android SDK + Android Virtual Device
+## Requirements
+- Node.js 20+
+- Android Studio with Android SDK installed
+- Java 17 (the GitHub Actions workflow configures this automatically)
 
-### Step 2 - In VS Code Terminal (Ctrl + `)
-cd D:/"project SORA"  (your folder)
-npm init -y
-npm install @capacitor/core @capacitor/cli
-npx cap init SORA com.sora.studybuddy --webDir=.
+## Build locally
+From the repository root:
+
+```bash
+npm install
+npm run build:web
 npx cap add android
-npx cap copy
-npx cap sync
-
-### Step 3 - Open in Android Studio
+npx cap sync android
 npx cap open android
-Wait for Gradle Sync to finish (bottom bar)
-Click Build > Build App Bundle(s) / APK(s) > Build APK(s)
-Wait. APK path will show: android/app/build/outputs/apk/debug/app-debug.apk
+```
 
-### Step 4 - Install on Phone
-1. Copy app-debug.apk to your phone (USB / WhatsApp to yourself / Google Drive)
-2. On phone, tap APK > Allow install from unknown sources > Install
-3. Open SORA - It should show your SORA image as icon, splash, and work offline.
+In Android Studio, select **Build → Build Bundle(s) / APK(s) → Build APK(s)**. The debug APK is created at:
 
-### If Build Fails
-- Error "SDK not found": Open Android Studio > Settings > Android SDK > Install SDK 34
-- Error "JAVA_HOME": Install Java 17 from adoptium.net
-- Paste the error to Meta AI, we fix it in v0.4.1
+`android/app/build/outputs/apk/debug/app-debug.apk`
+
+To build from the command line after Android has been added:
+
+- Windows: `cd android && gradlew.bat assembleDebug`
+- macOS/Linux: `cd android && ./gradlew assembleDebug`
+
+## GitHub Actions APK
+Push a commit or open a pull request. The **SORA CI and Android APK** workflow runs tests, prepares the Capacitor web assets, generates the Android project, and builds a debug APK. Download `sora-debug-apk` from the completed workflow run's Artifacts section.
+
+## Troubleshooting
+- If Android SDK is not found, install the SDK platform and build tools through Android Studio's SDK Manager.
+- If Java errors occur, use JDK 17.
+- If you change web assets, run `npm run build:web` and `npx cap sync android` before rebuilding.

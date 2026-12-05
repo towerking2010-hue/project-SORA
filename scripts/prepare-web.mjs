@@ -1,0 +1,16 @@
+import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const root = process.cwd();
+const out = resolve(root, 'www');
+const files = ['index.html', 'app.js', 'style.css', 'manifest.json', 'sw.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'sora-icon.webp'];
+const dirs = ['data', 'assets'];
+for (const path of [...files, ...dirs]) {
+  try { await stat(resolve(root, path)); }
+  catch { throw new Error('Required SORA web asset is missing: ' + path); }
+}
+await rm(out, { recursive: true, force: true });
+await mkdir(out, { recursive: true });
+for (const file of files) await cp(resolve(root, file), resolve(out, file));
+for (const dir of dirs) await cp(resolve(root, dir), resolve(out, dir), { recursive: true });
+console.log('SORA web build ready in ./www');
