@@ -126,8 +126,12 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
 
   <div class="card">
     <h3>🎨 Theme</h3>
-    <div style="display:flex;gap:8px">
-      <div class="theme-dot" style="background:#fff0f5" onclick="setTheme('#fff0f5','#ff6fae')"></div>
+    <div class="theme-picker">
+      <button class="theme-choice active" onclick="setTheme('midnight')">Midnight</button>
+      <button class="theme-choice" onclick="setTheme('lavender')">Lavender</button>
+      <button class="theme-choice" onclick="setTheme('aurora')">Aurora</button>
+      <button class="theme-choice" onclick="setTheme('light')">Cloud</button>
+    </div>
       <div class="theme-dot" style="background:#e8f5ff" onclick="setTheme('#e8f5ff','#4a90ff')"></div>
       <div class="theme-dot" style="background:#f0ffe8" onclick="setTheme('#f0ffe8','#3dbd6a')"></div>
       <div class="theme-dot" style="background:#2b2b3a" onclick="setTheme('#2b2b3a','#ff6fae')"></div>
