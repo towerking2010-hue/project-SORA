@@ -1,225 +1,56 @@
-// SORA v1.4 RIVAL - FULL APP
-let state = JSON.parse(localStorage.getItem('sora_v14') || '{"xp":0,"level":1,"streak":0,"lastDay":"","minutes":{},"quests":[],"ach":[],"custom":[],"voice":true,"sound":true,"examDate":"","examName":""}');
-let timerSec = 25*60, timerInt = null, timerRunning = false, pomodoroLen = 25;
-let currentCard = 0, cardScore = 0, currentDeck = [], flipped = false, currentBet = 0;
-
-function save(){ localStorage.setItem('sora_v14', JSON.stringify(state)); }
-function $(id){ return document.getElementById(id); }
-
-// --- SORA FACE + VOICE ---
-const FACES = {normal:'assets/sora/sora-normal.png',happy:'assets/sora/sora-happy.png',angry:'assets/sora/sora-angry.png',sleepy:'assets/sora/sora-sleepy.png',proud:'assets/sora/sora-proud.png'};
-function setSoraFace(face){
-  const img = $('sora-img'); if(!img) return;
-  img.src = FACES[face] || FACES.normal;
-  img.onerror = ()=>{ img.src='icon-512.png'; };
-}
-function speak(text){
-  if(!state.voice || !('speechSynthesis' in window)) return;
-  try{
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[^a-zA-Z0-9 .,!?']/g,''));
-    u.rate=1.15; u.pitch=1.4; u.volume=1;
-    const v = speechSynthesis.getVoices();
-    const cute = v.find(x=>/female|zira|aria|jenny|samantha|google us english/i.test(x.name)) || v.find(x=>x.lang&&x.lang.startsWith('en'));
-    if(cute) u.voice=cute;
-    speechSynthesis.speak(u);
-  }catch(e){}
-}
-function showBubble(text, face='normal'){
-  if($('bubble')) $('bubble').innerHTML = text;
-  setSoraFace(face); speak(text);
-}
-function playSound(type){
-  if(!state.sound) return;
-  try{
-    const ctx = new (window.AudioContext||window.webkitAudioContext)();
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.connect(g); g.connect(ctx.destination);
-    o.frequency.value = type==='win'?880:type==='lose'?180:520;
-    o.type='sine'; g.gain.value=.15;
-    o.start(); o.stop(ctx.currentTime+.25);
-  }catch(e){}
-}
-
-// --- XP / LEVEL ---
-function addXP(n, silent){
-  state.xp += n; window.userXP = state.xp;
-  const need = state.level*100;
-  if(state.xp >= need){ state.level++; state.xp -= need; showBubble(`LEVEL UP! You're Level ${state.level} now! Don't get cocky.`, 'proud'); playSound('win'); checkAch('level'); }
-  save(); render();
-}
-function render(){
-  window.userXP = state.xp;
-  if($('xp')) $('xp').textContent = state.xp;
-  if($('level')) $('level').textContent = state.level;
-  if($('streak')) $('streak').textContent = state.streak;
-  if($('xp-bar')) $('xp-bar').style.width = Math.min(100, state.xp/(state.level*100)*100)+'%';
-  if($('rival-wins')) $('rival-wins').textContent = (typeof rivalState!=='undefined'?rivalState.wins:0);
-  if($('rival-losses')) $('rival-losses').textContent = (typeof rivalState!=='undefined'?rivalState.losses:0);
-  if($('voice-state')) $('voice-state').textContent = state.voice?'ON':'OFF';
-  if($('sound-state')) $('sound-state').textContent = state.sound?'ON':'OFF';
-  renderQuests(); renderChart(); renderAch(); renderExam();
-  if(typeof updateRivalBar==='function') updateRivalBar();
-}
-
-// --- STREAK ---
-function checkStreak(){
-  const today = new Date().toDateString();
-  if(state.lastDay !== today){
-    if(state.lastDay){
-      const diff = Math.floor((new Date()-new Date(state.lastDay))/86400000);
-      state.streak = diff===1 ? state.streak+1 : 1;
-    } else state.streak = 1;
-    state.lastDay = today; save();
-  }
-}
-
-// --- QUESTS ---
-const QUEST_POOL = ['Do 1 Pomodoro (25 min)','Finish 10 Flashcards','Review 5 Biology cards','Do 5 Maths problems','No phone for 30 min','Revise yesterday notes','Teach SORA 1 thing'];
-function resetQuests(){
-  state.quests = QUEST_POOL.sort(()=>Math.random()-.5).slice(0,4).map(t=>({text:t,done:false}));
-  save(); renderQuests();
-}
-function renderQuests(){
-  const el = $('quest-list'); if(!el) return;
-  if(!state.quests.length) resetQuests();
-  el.innerHTML = state.quests.map((q,i)=>`<div><span style="${q.done?'text-decoration:line-through;opacity:.5':''}">${q.done?'✅':'⬜'} ${q.text}</span><button class="small" style="flex:none" onclick="completeQuest(${i})">${q.done?'Done':'Do'}</button></div>`).join('');
-}
-function completeQuest(i){
-  if(state.quests[i].done) return;
-  state.quests[i].done=true; addXP(15); playSound('win');
-  showBubble('Quest done! +15 XP. Hmph, not bad...','happy'); save(); renderQuests();
-}
-
-// --- POMODORO + BET + DUEL ---
-function setPomodoro(m){ pomodoroLen=m; timerSec=m*60; resetPomodoro(); }
-function startPomodoro(){
-  if(timerRunning) return; timerRunning=true;
-  showBubble('Focus! No cheating. I am watching you.','angry');
-  timerInt=setInterval(()=>{
-    timerSec--;
-    const mm=String(Math.floor(timerSec/60)).padStart(2,'0'), ss=String(timerSec%60).padStart(2,'0');
-    if($('timer')) $('timer').textContent=`${mm}:${ss}`;
-    if(timerSec<=0){ finishPomodoro(); }
-  },1000);
-}
-function pausePomodoro(){ timerRunning=false; clearInterval(timerInt); }
-function resetPomodoro(){ pausePomodoro(); timerSec=pomodoroLen*60; if($('timer')) $('timer').textContent=String(pomodoroLen).padStart(2,'0')+':00'; }
-function finishPomodoro(){
-  pausePomodoro(); resetPomodoro();
-  const day = new Date().toISOString().slice(0,10);
-  state.minutes[day]=(state.minutes[day]||0)+pomodoroLen;
-  addXP(20); playSound('win'); checkAch('pomodoro');
-  if(typeof onPomodoroComplete==='function') onPomodoroComplete();
-  else showBubble('Pomodoro done! +20 XP. You actually focused?!','happy');
-}
-function placeBet(){
-  if(state.xp < 20){ showBubble("You don't even have 20 XP to bet. Cute.",'angry'); return; }
-  currentBet=20;
-  showBubble('Bet locked! Finish this Pomodoro and you get 40 XP total. Fail... I take your 20. Deal?','angry');
-}
-
-// --- FLASHCARDS ---
-function getDeck(){
-  const sel = $('deck-select').value;
-  if(sel==='custom') return state.custom;
-  if(typeof FLASHCARD_DATA!=='undefined' && FLASHCARD_DATA[sel]) return FLASHCARD_DATA[sel];
-  return [{q:'What is 2+2?',a:'4'},{q:'Capital of Sri Lanka?',a:'Sri Jayawardenepura Kotte'}];
-}
-function loadDeck(){ currentDeck=getDeck(); currentCard=0; cardScore=0; nextCard(); }
-function nextCard(){
-  if(!currentDeck.length){ $('card-q').textContent='No cards in this deck. Add one below!'; $('card-a').textContent=''; return; }
-  if(currentCard>=currentDeck.length){ currentCard=0; showBubble('Deck finished! Shuffle and go again.','happy'); }
-  const c=currentDeck[currentCard];
-  $('card-q').textContent=c.q; $('card-a').textContent=c.a; $('card-a').style.display='none'; flipped=false;
-  $('card-total').textContent=currentDeck.length; $('card-score').textContent=cardScore;
-}
-function flipCard(){ flipped=!flipped; $('card-a').style.display=flipped?'block':'none'; }
-function answerCard(correct){
-  if(correct){
-    cardScore++; addXP(10); playSound('win');
-    showBubble('Correct! +10 XP. Lucky guess?','happy');
-    currentCard++;
-  } else {
-    if(typeof onCardWrong==='function') onCardWrong();
-    else showBubble('Wrong! SORA +10 XP. Even I got that one.','angry');
-    playSound('lose');
-    currentCard++;
-  }
-  save(); nextCard();
-}
-function addCustomCard(){
-  const q=$('custom-q').value.trim(), a=$('custom-a').value.trim();
-  if(!q||!a) return alert('Fill both!');
-  state.custom.push({q,a}); save();
-  $('custom-q').value=''; $('custom-a').value='';
-  showBubble('New card added! I will quiz you on it later.','happy');
-  if($('deck-select').value==='custom') loadDeck();
-}
-
-// --- EXAM ---
-function saveExamDate(){
-  state.examDate=$('exam-date').value; state.examName=$('exam-name').value; save(); renderExam();
-}
-function renderExam(){
-  if($('exam-date') && state.examDate) $('exam-date').value=state.examDate;
-  if($('exam-name') && state.examName) $('exam-name').value=state.examName;
-  if(state.examDate && $('exam-count')){
-    const diff=Math.ceil((new Date(state.examDate)-new Date())/86400000);
-    $('exam-count').textContent = diff<0 ? `Exam passed! You survived.` : diff===0 ? `EXAM TODAY! Go crush it!` : `${diff} days left - ${state.examName||'Exam'}`;
-  }
-}
-function renderChart(){
-  const el=$('chart'); if(!el) return;
-  let html='';
-  for(let i=6;i>=0;i--){
-    const d=new Date(); d.setDate(d.getDate()-i);
-    const key=d.toISOString().slice(0,10);
-    const mins=state.minutes[key]||0;
-    const h=Math.max(8, Math.min(90, mins*1.5));
-    html+=`<div style="height:${h}px">${mins>0?mins:''}</div>`;
-  }
-  el.innerHTML=html;
-}
-
-// --- ACHIEVEMENTS + DIARY ---
-const ACHS = [{id:'first',name:'First Step',desc:'Finish 1 Pomodoro'},{id:'level',name:'Rising Star',desc:'Reach Level 3'},{id:'rival',name:'Rival Slayer',desc:'Win a Duel vs SORA'},{id:'streak',name:'On Fire',desc:'3 Day Streak'}];
-function checkAch(type){
-  if(type==='pomodoro' && !state.ach.includes('first')){ state.ach.push('first'); showBubble('🏆 Achievement: First Step!','proud'); }
-  if(type==='level' && state.level>=3 && !state.ach.includes('level')){ state.ach.push('level'); showBubble('🏆 Achievement: Rising Star!','proud'); }
-  save();
-}
-function renderAch(){
-  const el=$('ach-list'); if(!el) return;
-  el.innerHTML = ACHS.map(a=>`<div style="padding:8px 0;border-bottom:1px dashed #eee">${state.ach.includes(a.id)?'🏆':'🔒'} <b>${a.name}</b> - ${a.desc}</div>`).join('');
-  if($('badge-count')) $('badge-count').textContent = state.ach.length+' Badges';
-}
-function generateDiary(){
-  const mins = state.minutes[new Date().toISOString().slice(0,10)]||0;
-  let t = mins>=50 ? `Today you actually tried. ${mins} minutes. I'm proud... don't tell anyone I said that.` : mins>=25 ? `You did ${mins} minutes today. Not terrible. Tomorrow we do more.` : `You barely studied today. I'm disappointed... but I'll wait for you tomorrow. Don't make me wait too long.`;
-  if($('diary-text')) $('diary-text').textContent=t;
-  showBubble(t,'sleepy');
-}
-
-// --- MISC ---
-function showPage(name, btn){
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  $('page-'+name).classList.add('active');
-  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
-  if(btn) btn.classList.add('active');
-  if(name==='cards' && !currentDeck.length) loadDeck();
-}
-function toggleVoice(){ state.voice=!state.voice; save(); render(); }
-function toggleSound(){ state.sound=!state.sound; save(); render(); }
-function setTheme(bg, accent){
-  document.body.style.background=bg;
-  document.querySelectorAll('button:not(.secondary)').forEach(b=>b.style.background=accent);
-  document.querySelector(':root').style.setProperty('--accent',accent);
-}
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }
-
-// --- INIT ---
-checkStreak();
-render();
-if(typeof onAppOpen==='function') onAppOpen();
-setTimeout(()=>{ if(typeof QUOTES!=='undefined' && QUOTES.length) showBubble(QUOTES[Math.floor(Math.random()*QUOTES.length)],'normal'); }, 800);
+/* SORA Study Rival — stabilized app runtime */
+'use strict';
+const STORAGE_KEY='sora_v14';
+const DEFAULT_STATE={xp:0,level:1,streak:0,lastDay:'',minutes:{},quests:[],questDate:'',ach:[],custom:[],voice:true,sound:true,examDate:'',examName:'',theme:'pink',timerRemaining:1500,timerDeadline:0};
+function readState(){try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');return {...DEFAULT_STATE,...s,minutes:s.minutes&&typeof s.minutes==='object'?s.minutes:{},quests:Array.isArray(s.quests)?s.quests:[],ach:Array.isArray(s.ach)?s.ach:[],custom:Array.isArray(s.custom)?s.custom:[]};}catch(e){console.warn('SORA saved data could not be read.',e);return {...DEFAULT_STATE,minutes:{},quests:[],ach:[],custom:[]};}}
+let state=readState(),timerSec=Math.max(0,Number(state.timerRemaining)||1500),timerInt=null,timerRunning=false,pomodoroLen=Math.max(1,Math.round(timerSec/60))||25;
+let currentCard=0,cardScore=0,currentDeck=[],flipped=false,currentBet=0;
+const $=id=>document.getElementById(id);
+function save(){try{state.timerRemaining=timerSec;localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){console.warn('SORA could not save progress.',e);}}
+function localDay(date=new Date()){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');}
+function dayDifference(a,b){return Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/86400000)*-1;}
+const FACES={normal:'assets/sora/sora-normal.png',happy:'assets/sora/sora-happy.png',angry:'assets/sora/sora-angry.png',sleepy:'assets/sora/sora-sleepy.png',proud:'assets/sora/sora-proud.png',shocked:'assets/sora/sora-shocked.png'};
+function setSoraFace(face){const img=$('sora-img');if(!img)return;img.onerror=()=>{img.onerror=null;img.src='icon-512.png';};img.src=FACES[face]||FACES.normal;}
+function speak(message){if(!state.voice||!('speechSynthesis'in window))return;try{const text=String(message),ja=/[\u3040-\u30ff\u3400-\u9fff]/.test(text),voices=speechSynthesis.getVoices(),u=new SpeechSynthesisUtterance(text);const v=ja?voices.find(x=>/^ja/i.test(x.lang)):voices.find(x=>/female|zira|aria|jenny|samantha|google us english/i.test(x.name))||voices.find(x=>/^en/i.test(x.lang));if(v)u.voice=v;u.lang=v?v.lang:(ja?'ja-JP':'en-US');u.rate=1.08;u.pitch=1.35;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){console.warn('SORA voice unavailable.',e);}}
+function showBubble(message,face='normal'){if($('bubble'))$('bubble').textContent=String(message);setSoraFace(face);speak(message);}
+function playSound(type){if(!state.sound)return;let ctx;try{ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=type==='win'?880:type==='lose'?180:520;o.type='sine';g.gain.value=.12;o.start();o.stop(ctx.currentTime+.18);o.onended=()=>ctx.close();}catch(e){}}
+function addXP(amount,silent=false){const n=Number(amount);if(!Number.isFinite(n)||n<=0)return;state.xp+=Math.floor(n);let leveled=false;while(state.xp>=state.level*100){state.xp-=state.level*100;state.level++;leveled=true;}window.userXP=state.xp;if(leveled&&!silent){showBubble('LEVEL UP! You are Level '+state.level+' now! Do not get cocky.','proud');playSound('win');checkAch('level');}save();render();}
+function checkStreak(){const today=localDay();if(state.lastDay===today)return;state.streak=state.lastDay&&dayDifference(state.lastDay,today)===1?state.streak+1:1;state.lastDay=today;save();if(state.streak>=3)checkAch('streak');}
+const QUEST_POOL=['Do 1 Pomodoro (25 min)','Finish 10 Flashcards','Review 5 Biology cards','Do 5 Maths problems','No phone for 30 min','Revise yesterday notes','Teach SORA 1 thing'];
+function resetQuests(){const today=localDay();if(state.questDate===today&&state.quests.length)return;const pool=QUEST_POOL.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}state.quests=pool.slice(0,4).map(text=>({text,done:false}));state.questDate=today;save();renderQuests();}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderQuests(){const el=$('quest-list');if(!el)return;resetQuests();el.innerHTML=state.quests.map((q,i)=>'<div><span style="'+(q.done?'text-decoration:line-through;opacity:.5':'')+'">'+(q.done?'✅':'⬜')+' '+escapeHTML(q.text)+'</span><button class="small" style="flex:none" onclick="completeQuest('+i+')" '+(q.done?'disabled':'')+'>'+(q.done?'Done':'Do')+'</button></div>').join('');}
+function completeQuest(i){const q=state.quests[i];if(!q||q.done)return;q.done=true;addXP(15);playSound('win');showBubble('Quest done! +15 XP. Hmph, not bad...','happy');save();renderQuests();}
+function updateTimerDisplay(){if($('timer'))$('timer').textContent=String(Math.floor(timerSec/60)).padStart(2,'0')+':'+String(timerSec%60).padStart(2,'0');}
+function persistTimer(){state.timerRemaining=timerSec;state.timerDeadline=timerRunning?Date.now()+timerSec*1000:0;save();}
+function startPomodoro(){if(timerRunning)return;timerRunning=true;state.timerDeadline=Date.now()+timerSec*1000;showBubble('Focus! No cheating. I am watching you.','angry');timerInt=setInterval(tickPomodoro,250);persistTimer();}
+function tickPomodoro(){if(!timerRunning)return;timerSec=Math.max(0,Math.ceil((state.timerDeadline-Date.now())/1000));updateTimerDisplay();if(timerSec<=0)finishPomodoro();else if(timerSec%5===0)persistTimer();}
+function pausePomodoro(){if(timerRunning&&state.timerDeadline)timerSec=Math.max(0,Math.ceil((state.timerDeadline-Date.now())/1000));timerRunning=false;clearInterval(timerInt);timerInt=null;state.timerDeadline=0;persistTimer();updateTimerDisplay();}
+function resetPomodoro(forfeitBet=true){pausePomodoro();if(forfeitBet&&currentBet>0){currentBet=0;showBubble('You cancelled the wager. Your 20 XP stake is gone. Hmph.','angry');}timerSec=pomodoroLen*60;state.timerRemaining=timerSec;state.timerDeadline=0;updateTimerDisplay();save();}
+function setPomodoro(m){const n=Number(m);if(!Number.isFinite(n)||n<1||n>180)return;pomodoroLen=Math.round(n);resetPomodoro();}
+function finishPomodoro(){pausePomodoro();const day=localDay();state.minutes[day]=(state.minutes[day]||0)+pomodoroLen;checkStreak();addXP(20,true);checkAch('pomodoro');if(currentBet>0){addXP(40,true);currentBet=0;showBubble('You won the wager! +40 bonus XP, on top of your study reward. Not bad!','happy');}playSound('win');resetPomodoro(false);if(typeof onPomodoroComplete==='function')onPomodoroComplete();save();render();}
+function placeBet(){if(currentBet>0){showBubble('Your wager is already active. Finish the session first!','angry');return;}if(state.xp<20){showBubble('You need 20 XP to place that bet. Cute.','angry');return;}state.xp-=20;currentBet=20;save();render();showBubble('20 XP wager locked. Finish this Pomodoro to win a 40 XP bonus. Cancel and you lose the stake. Deal?','angry');}
+function getDeck(){const sel=$('deck-select')?.value||'general';if(sel==='custom')return state.custom;if(window.FLASHCARDS&&Array.isArray(window.FLASHCARDS[sel]))return window.FLASHCARDS[sel];return [];}
+function loadDeck(){currentDeck=getDeck();currentCard=0;cardScore=0;nextCard();}
+function nextCard(){const q=$('card-q'),a=$('card-a');if(!q||!a)return;if(!currentDeck.length){q.textContent='No cards in this deck. Add one below!';a.textContent='';a.style.display='none';if($('card-total'))$('card-total').textContent='0';if($('card-score'))$('card-score').textContent=cardScore;return;}if(currentCard>=currentDeck.length){currentCard=0;showBubble('Deck finished! Shuffle and go again.','happy');}const c=currentDeck[currentCard];q.textContent=c.q;a.textContent=c.a;a.style.display='none';flipped=false;if($('card-total'))$('card-total').textContent=currentDeck.length;if($('card-score'))$('card-score').textContent=cardScore;}
+function flipCard(){if(!currentDeck.length)return;flipped=!flipped;if($('card-a'))$('card-a').style.display=flipped?'block':'none';}
+function answerCard(correct){if(!currentDeck.length||currentCard>=currentDeck.length)return;if(correct){cardScore++;addXP(10);playSound('win');showBubble('Correct! +10 XP. Lucky guess?','happy');}else{if(typeof onCardWrong==='function')onCardWrong();else showBubble('Wrong! Keep practising.','angry');playSound('lose');}currentCard++;save();nextCard();}
+function addCustomCard(){const q=$('custom-q')?.value.trim(),a=$('custom-a')?.value.trim();if(!q||!a)return alert('Fill both!');state.custom.push({q,a});save();$('custom-q').value='';$('custom-a').value='';showBubble('New card added! I will quiz you on it later.','happy');if($('deck-select')?.value==='custom')loadDeck();}
+function saveExamDate(){state.examDate=$('exam-date')?.value||'';state.examName=$('exam-name')?.value||'';save();renderExam();}
+function renderExam(){if($('exam-date'))$('exam-date').value=state.examDate||'';if($('exam-name'))$('exam-name').value=state.examName||'';const out=$('exam-count');if(!out)return;if(!state.examDate){out.textContent='Set your exam date ☝️';return;}const exam=new Date(state.examDate+'T00:00:00');if(Number.isNaN(exam.getTime())){out.textContent='Choose a valid date.';return;}const diff=Math.ceil((exam-new Date(localDay()+'T00:00:00'))/86400000);out.textContent=diff<0?'Exam passed! You survived.':diff===0?'EXAM TODAY! Go crush it!':diff+' days left - '+(state.examName||'Exam');}
+function renderChart(){const el=$('chart');if(!el)return;let html='';for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const mins=state.minutes[localDay(d)]||0,h=Math.max(8,Math.min(90,mins*1.5));html+='<div title="'+mins+' minutes" style="height:'+h+'px">'+(mins>0?mins:'')+'</div>';}el.innerHTML=html;}
+const ACHS=[{id:'first',name:'First Step',desc:'Finish 1 Pomodoro'},{id:'level',name:'Rising Star',desc:'Reach Level 3'},{id:'rival',name:'Rival Slayer',desc:'Win a Duel vs SORA'},{id:'streak',name:'On Fire',desc:'3 Day Study Streak'}];
+function checkAch(type){const id=type==='pomodoro'?'first':type==='level'&&state.level>=3?'level':type==='streak'&&state.streak>=3?'streak':null;if(id&&!state.ach.includes(id)){state.ach.push(id);showBubble('🏆 Achievement unlocked: '+ACHS.find(a=>a.id===id).name,'proud');}save();}
+function renderAch(){const el=$('ach-list');if(!el)return;el.innerHTML=ACHS.map(a=>'<div style="padding:8px 0;border-bottom:1px dashed #eee">'+(state.ach.includes(a.id)?'🏆':'🔒')+' <b>'+a.name+'</b> - '+a.desc+'</div>').join('');if($('badge-count'))$('badge-count').textContent=state.ach.length+' Badges';}
+function generateDiary(){const mins=state.minutes[localDay()]||0;const t=mins>=50?'Today you actually tried. '+mins+' minutes. I am proud... do not tell anyone.':mins>=25?'You did '+mins+' minutes today. Not terrible. Tomorrow we do more.':'You barely studied today. I am disappointed... but I will wait for you tomorrow.';if($('diary-text'))$('diary-text').textContent=t;showBubble(t,'sleepy');}
+function render(){window.userXP=state.xp;if($('xp'))$('xp').textContent=state.xp;if($('level'))$('level').textContent=state.level;if($('streak'))$('streak').textContent=state.streak;if($('xp-bar'))$('xp-bar').style.width=Math.min(100,state.xp/(state.level*100)*100)+'%';if($('rival-wins'))$('rival-wins').textContent=typeof rivalState!=='undefined'?rivalState.wins:0;if($('rival-losses'))$('rival-losses').textContent=typeof rivalState!=='undefined'?rivalState.losses:0;if($('voice-state'))$('voice-state').textContent=state.voice?'ON':'OFF';if($('sound-state'))$('sound-state').textContent=state.sound?'ON':'OFF';renderQuests();renderChart();renderAch();renderExam();if(typeof updateRivalBar==='function')updateRivalBar();}
+function showPage(name,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+name);if(target)target.classList.add('active');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(name==='cards'&&!currentDeck.length)loadDeck();}
+function toggleVoice(){state.voice=!state.voice;save();render();if(!state.voice&&'speechSynthesis'in window)speechSynthesis.cancel();}
+function toggleSound(){state.sound=!state.sound;save();render();}
+function setTheme(bg,accent){document.body.style.background=bg;document.documentElement.style.setProperty('--pink',accent);document.documentElement.style.setProperty('--accent',accent);state.theme=bg+'|'+accent;save();}
+function restoreTheme(){if(!state.theme||state.theme==='pink')return;const p=state.theme.split('|');if(p.length===2){document.body.style.background=p[0];document.documentElement.style.setProperty('--pink',p[1]);document.documentElement.style.setProperty('--accent',p[1]);}}
+function restoreTimer(){if(state.timerDeadline&&state.timerDeadline>Date.now()){timerRunning=true;timerSec=Math.max(0,Math.ceil((state.timerDeadline-Date.now())/1000));timerInt=setInterval(tickPomodoro,250);}else if(state.timerDeadline){timerSec=0;finishPomodoro();}else timerSec=Math.max(0,Number(state.timerRemaining)||pomodoroLen*60);updateTimerDisplay();}
+if('serviceWorker'in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SORA offline cache unavailable.',e)));}
+resetQuests();restoreTheme();render();restoreTimer();if(typeof onAppOpen==='function')onAppOpen();
+if(window.speechSynthesis)speechSynthesis.getVoices();
+if(typeof SORA_QUOTES!=='undefined'&&Array.isArray(SORA_QUOTES)&&SORA_QUOTES.length)setTimeout(()=>showBubble(SORA_QUOTES[Math.floor(Math.random()*SORA_QUOTES.length)],'normal'),800);
