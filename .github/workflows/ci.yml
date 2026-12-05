@@ -41,6 +41,8 @@ jobs:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
       - name: Generate Android project
         run: npx cap add android
+      - name: Install SORA launcher icon
+        run: node scripts/install-android-icon.mjs
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Set up Gradle cache
