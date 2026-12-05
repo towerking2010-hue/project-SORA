@@ -44,7 +44,7 @@ test('app references the actual data globals and includes every face', async () 
 
 test('offline shell includes rival script, all faces and app icons', async () => {
   const sw = await read('sw.js');
-  for (const asset of ['data/rival.js', 'sora-shocked.png', 'icon-192.png', 'icon-512.png']) {
+  for (const asset of ['data/rival.js', 'sora-shocked.png', 'icon.svg', 'icon-192.png', 'icon-512.png']) {
     assert.ok(sw.includes(asset), 'service worker should cache ' + asset);
   }
 });
@@ -52,4 +52,19 @@ test('offline shell includes rival script, all faces and app icons', async () =>
 test('Capacitor webDir matches generated web output', async () => {
   const config = JSON.parse(await read('capacitor.config.json'));
   assert.equal(config.webDir, 'www');
+});
+
+test('celestial theme and new icon are wired into the app', async () => {
+  const app = await read('app.js');
+  const html = await read('index.html');
+  const css = await read('style.css');
+  const manifest = JSON.parse(await read('manifest.json'));
+  const icon = await read('icon.svg');
+  assert.match(app, /theme:'midnight'/);
+  for (const theme of ['midnight', 'lavender', 'aurora', 'light']) {
+    assert.ok(html.includes("setTheme('" + theme + "')"), theme + ' theme should be selectable');
+  }
+  assert.match(css, /--accent:#9b8cff/);
+  assert.equal(manifest.icons[0].src, 'icon.svg');
+  assert.match(icon, /<svg/);
 });
