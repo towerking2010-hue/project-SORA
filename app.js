@@ -1,9 +1,9 @@
 /* SORA Study Rival — stabilized app runtime */
 'use strict';
 const STORAGE_KEY='sora_v14';
-const DEFAULT_STATE={xp:0,level:1,streak:0,lastDay:'',minutes:{},quests:[],questDate:'',ach:[],custom:[],voice:true,sound:true,examDate:'',examName:'',theme:'pink',timerRemaining:1500,timerDeadline:0};
+const DEFAULT_STATE={xp:0,level:1,streak:0,lastDay:'',minutes:{},quests:[],questDate:'',ach:[],custom:[],voice:true,sound:true,examDate:'',examName:'',theme:'pink',pomodoroLen:25,timerRemaining:1500,timerDeadline:0};
 function readState(){try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');return {...DEFAULT_STATE,...s,minutes:s.minutes&&typeof s.minutes==='object'?s.minutes:{},quests:Array.isArray(s.quests)?s.quests:[],ach:Array.isArray(s.ach)?s.ach:[],custom:Array.isArray(s.custom)?s.custom:[]};}catch(e){console.warn('SORA saved data could not be read.',e);return {...DEFAULT_STATE,minutes:{},quests:[],ach:[],custom:[]};}}
-let state=readState(),timerSec=Math.max(0,Number(state.timerRemaining)||1500),timerInt=null,timerRunning=false,pomodoroLen=Math.max(1,Math.round(timerSec/60))||25;
+let state=readState(),timerSec=Math.max(0,Number(state.timerRemaining)||1500),timerInt=null,timerRunning=false,pomodoroLen=Math.max(1,Number(state.pomodoroLen)||25);
 let currentCard=0,cardScore=0,currentDeck=[],flipped=false,currentBet=0;
 const $=id=>document.getElementById(id);
 function save(){try{state.timerRemaining=timerSec;localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){console.warn('SORA could not save progress.',e);}}
@@ -27,7 +27,7 @@ function startPomodoro(){if(timerRunning)return;timerRunning=true;state.timerDea
 function tickPomodoro(){if(!timerRunning)return;timerSec=Math.max(0,Math.ceil((state.timerDeadline-Date.now())/1000));updateTimerDisplay();if(timerSec<=0)finishPomodoro();else if(timerSec%5===0)persistTimer();}
 function pausePomodoro(){if(timerRunning&&state.timerDeadline)timerSec=Math.max(0,Math.ceil((state.timerDeadline-Date.now())/1000));timerRunning=false;clearInterval(timerInt);timerInt=null;state.timerDeadline=0;persistTimer();updateTimerDisplay();}
 function resetPomodoro(forfeitBet=true){pausePomodoro();if(forfeitBet&&currentBet>0){currentBet=0;showBubble('You cancelled the wager. Your 20 XP stake is gone. Hmph.','angry');}timerSec=pomodoroLen*60;state.timerRemaining=timerSec;state.timerDeadline=0;updateTimerDisplay();save();}
-function setPomodoro(m){const n=Number(m);if(!Number.isFinite(n)||n<1||n>180)return;pomodoroLen=Math.round(n);resetPomodoro();}
+function setPomodoro(m){const n=Number(m);if(!Number.isFinite(n)||n<1||n>180)return;pomodoroLen=Math.round(n);state.pomodoroLen=pomodoroLen;resetPomodoro();}
 function finishPomodoro(){pausePomodoro();const day=localDay();state.minutes[day]=(state.minutes[day]||0)+pomodoroLen;checkStreak();addXP(20,true);checkAch('pomodoro');if(currentBet>0){addXP(40,true);currentBet=0;showBubble('You won the wager! +40 bonus XP, on top of your study reward. Not bad!','happy');}playSound('win');resetPomodoro(false);if(typeof onPomodoroComplete==='function')onPomodoroComplete();save();render();}
 function placeBet(){if(currentBet>0){showBubble('Your wager is already active. Finish the session first!','angry');return;}if(state.xp<20){showBubble('You need 20 XP to place that bet. Cute.','angry');return;}state.xp-=20;currentBet=20;save();render();showBubble('20 XP wager locked. Finish this Pomodoro to win a 40 XP bonus. Cancel and you lose the stake. Deal?','angry');}
 function getDeck(){const sel=$('deck-select')?.value||'general';if(sel==='custom')return state.custom;if(window.FLASHCARDS&&Array.isArray(window.FLASHCARDS[sel]))return window.FLASHCARDS[sel];return [];}
