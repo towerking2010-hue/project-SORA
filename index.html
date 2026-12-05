@@ -2,120 +2,184 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>SORA - Study Buddy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SORA - Study Rival</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff6fae">
-<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#fff0f5;color:#333;padding-bottom:95px}
+header{text-align:center;padding:14px 10px 0}
+header h1{margin:0;font-size:28px;color:#ff3d8a;letter-spacing:1px}
+header p{margin:2px 0 0;font-size:12px;color:#999}
+#sora-wrap{text-align:center;margin:8px 0}
+#sora-img{width:210px;height:210px;object-fit:cover;border-radius:50%;border:5px solid #ff6fae;box-shadow:0 10px 30px rgba(255,111,174,.4);background:#fff}
+#bubble{background:#fff;border:2px solid #ffc2d8;border-radius:18px;border-bottom-left-radius:4px;padding:12px 14px;margin:10px 16px;font-size:15px;line-height:1.5;min-height:52px;box-shadow:0 4px 12px rgba(0,0,0,.05)}
+#bubble b{color:#ff3d8a}
+.card{background:#fff;border-radius:18px;margin:10px 16px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.card h3{margin:0 0 8px;font-size:16px}
+.row{display:flex;gap:8px}
+.row button{flex:1}
+button{cursor:pointer;border:none;border-radius:12px;padding:12px;font-weight:800;font-size:14px;background:#ff6fae;color:#fff}
+button.secondary{background:#fff;color:#ff6fae;border:2px solid #ff6fae}
+button.small{padding:8px 10px;font-size:13px}
+input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px;font-size:14px;outline:none;background:#fff}
+.bar{background:#ffe0ec;height:12px;border-radius:99px;overflow:hidden;margin:8px 0}
+.bar div{height:100%;background:linear-gradient(90deg,#ff6fae,#ff9ec4);transition:.5s}
+.pill{display:inline-block;background:#ffe0ec;color:#ff3d8a;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800;margin:2px}
+#timer{font-size:52px;font-weight:900;text-align:center;letter-spacing:2px}
+#timer-label{text-align:center;color:#999;font-size:13px}
+.flash{border:2px solid #ffc2d8;border-radius:16px;padding:16px;text-align:center;min-height:130px;display:flex;flex-direction:column;justify-content:center}
+.flash .q{font-size:19px;font-weight:800}
+.flash .a{font-size:16px;color:#ff3d8a;margin-top:8px;display:none}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #eee;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:99}
+.tabs button{flex:1;background:none;color:#999;font-size:11px;padding:6px 0}
+.tabs button span{font-size:22px;display:block}
+.tabs button.active{color:#ff3d8a}
+.page{display:none}.page.active{display:block}
+#quest-list div{padding:9px 0;border-bottom:1px dashed #eee;display:flex;justify-content:space-between;align-items:center}
+#chart{display:flex;align-items:flex-end;gap:8px;height:90px;margin-top:10px}
+#chart div{flex:1;background:#ff6fae;border-radius:8px 8px 0 0;text-align:center;color:#fff;font-size:11px;padding-top:4px}
+.theme-dot{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #ddd;cursor:pointer}
+</style>
 </head>
 <body>
 
-<div class="topBar"><span>💖 SORA <b id="level">1</b></span><span>🔥 <span id="streak">0</span> • 🍅 <span id="pomoCount">0</span></span></div>
+<header>
+<h1>✦ SORA ✦</h1>
+<p>YOUR TSUNDERE STUDY RIVAL • v1.4.1</p>
+</header>
+
+<div id="sora-wrap">
+<img id="sora-img" src="assets/sora/sora-normal.png" onerror="this.src='icon-512.png'" alt="SORA">
+</div>
+
+<div id="bubble">Hmph. You're finally here. Let's see if you can beat me today...</div>
+
+<!-- RIVAL BATTLE - ALWAYS VISIBLE -->
+<div id="rival-box" style="display:block;background:#fff;border:3px solid #ff6fae;border-radius:18px;margin:10px 16px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.08)">
+  <h3 style="margin:0 0 8px;font-size:17px">⚔️ RIVAL BATTLE</h3>
+  <div style="display:flex;justify-content:space-between;font-weight:900;font-size:14px">
+    <span>🔥 YOU: <b id="you-xp">0 XP</b></span>
+    <span>VS</span>
+    <span>😤 SORA: <b id="sora-xp">0 XP</b></span>
+  </div>
+  <div style="background:#ffe0ec;height:12px;border-radius:99px;overflow:hidden;margin:8px 0">
+    <div id="rival-progress" style="height:100%;width:50%;background:#ff6fae;transition:.5s"></div>
+  </div>
+  <div id="duel-status" style="text-align:center;font-size:13px;margin-bottom:8px">No duel today. Start one 👇</div>
+  <button onclick="startDuel()" style="width:100%;padding:12px;border:none;border-radius:12px;background:#ff6fae;color:#fff;font-weight:800;font-size:14px">⚔️ START DAILY DUEL</button>
+  <button onclick="placeBet()" style="width:100%;margin-top:8px;padding:12px;border:2px solid #ff6fae;border-radius:12px;background:#fff;color:#ff6fae;font-weight:800;font-size:14px">🎲 BET 20 XP - Double or Nothing</button>
+  <div style="text-align:center;margin-top:10px">
+    <button class="small secondary" onclick="toggleVoice()">🔊 Voice: <span id="voice-state">ON</span></button>
+    <button class="small secondary" onclick="toggleSound()">🎵 Sound: <span id="sound-state">ON</span></button>
+  </div>
+</div>
 
 <!-- HOME -->
-<div id="screen-home" class="screen active">
-  <div class="soraCard">
-    <img id="soraImg" src="assets/sora/sora-normal.png" alt="SORA" onerror="this.src='https://via.placeholder.com/150/ff6fae/ffffff?text=SORA'">
-    <div id="moodLabel" style="font-size:13px;color:var(--muted);margin-top:6px;">SORA</div>
-    <h3 id="soraName">SORA</h3>
-    <p id="soraText">Hmph. Let's study. Don't make me wait.</p>
-    <div class="row">
-      <button onclick="talkSora()">💬 Talk</button>
-      <button onclick="roastMe()" class="secondary">😤 Roast Me</button>
-    </div>
-    <div class="row">
-      <button onclick="showScreen('focus')" class="secondary">🍅 Start Focus</button>
-      <button onclick="showScreen('cards')" class="secondary">📚 Cards</button>
+<div id="page-home" class="page active">
+  <div class="card">
+    <h3>⭐ Level <span id="level">1</span> • <span id="xp">0</span> XP • 🔥 <span id="streak">0</span> Day Streak</h3>
+    <div class="bar"><div id="xp-bar" style="width:0%"></div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <span class="pill" id="badge-count">0 Badges</span>
+      <span class="pill">🏆 Wins vs SORA: <b id="rival-wins">0</b></span>
+      <span class="pill">😤 Losses: <b id="rival-losses">0</b></span>
     </div>
   </div>
 
-  <div class="statsRow">
-    <div class="stat">⭐ Level<br><b id="level2">1</b></div>
-    <div class="stat">✨ XP<br><b id="xp">0</b></div>
-    <div class="stat">🔥 Streak<br><b id="streak2">0</b></div>
+  <div class="card">
+    <h3>🍅 Pomodoro Focus</h3>
+    <div id="timer">25:00</div>
+    <div id="timer-label">Focus Mode • Finish = +20 XP</div>
+    <div class="row" style="margin-top:10px">
+      <button onclick="startPomodoro()">▶ Start</button>
+      <button class="secondary" onclick="pausePomodoro()">⏸ Pause</button>
+      <button class="secondary" onclick="resetPomodoro()">↺ Reset</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="small secondary" onclick="setPomodoro(15)">15m</button>
+      <button class="small secondary" onclick="setPomodoro(25)">25m</button>
+      <button class="small secondary" onclick="setPomodoro(50)">50m</button>
+    </div>
   </div>
-  <div class="xpBarWrap"><div class="xpBar" id="xpBar"></div></div>
 
-  <div class="card"><h3>📅 Exam Countdown</h3><p id="examCountdown">No exam set yet. Set one below!</p><input type="date" id="examInput"><button onclick="setExamDate()">Set Exam Date 📅</button></div>
+  <div class="card">
+    <h3>🎯 Today's Quests</h3>
+    <div id="quest-list"></div>
+    <button class="secondary small" style="margin-top:8px" onclick="resetQuests()">↺ New Quests</button>
+  </div>
 
-  <div class="card"><h3>🎯 Today's Quests</h3><div id="questList"></div><div class="xpBarWrap"><div class="xpBar" id="questBar"></div></div><p id="questText" style="font-size:13px;color:var(--muted);margin:0;">0/3 quests done</p></div>
+  <div class="card">
+    <h3>🎓 Exam Countdown</h3>
+    <input type="date" id="exam-date" onchange="saveExamDate()">
+    <p style="text-align:center;font-size:18px;font-weight:900;margin:10px 0" id="exam-count">Set your exam date ☝️</p>
+    <input type="text" id="exam-name" placeholder="Exam name e.g. O/L Maths" onchange="saveExamDate()">
+  </div>
 
-  <div class="card"><h3>📊 This Week</h3><div id="weekChart"></div><p id="totalMins" style="font-size:13px;color:var(--muted);"></p></div>
+  <div class="card">
+    <h3>📊 This Week</h3>
+    <div id="chart"></div>
+    <p style="text-align:center;color:#999;font-size:12px">Minutes focused per day</p>
+  </div>
 
-  <div class="card"><h3>🏅 Achievements</h3><div id="achList"></div></div>
-
-  <div class="card"><button onclick="copyStats()">📋 Copy My Stats</button></div>
+  <div class="card">
+    <h3>🎨 Theme</h3>
+    <div style="display:flex;gap:10px">
+      <div class="theme-dot" style="background:#fff0f5" onclick="setTheme('#fff0f5','#ff6fae')"></div>
+      <div class="theme-dot" style="background:#e8f5ff" onclick="setTheme('#e8f5ff','#4a90ff')"></div>
+      <div class="theme-dot" style="background:#f0ffe8" onclick="setTheme('#f0ffe8','#3dbd6a')"></div>
+      <div class="theme-dot" style="background:#2b2b3a" onclick="setTheme('#2b2b3a','#ff6fae')"></div>
+    </div>
+  </div>
 </div>
 
-<!-- FOCUS -->
-<div id="screen-focus" class="screen">
-  <div class="card"><h3>🍅 Pomodoro Timer</h3><div class="timer" id="timer">25:00</div><p id="modeLabel">FOCUS MODE</p>
-    <div class="row"><select id="focusSelect" onchange="resetTimer()"><option value="15">15 min Focus</option><option value="25" selected>25 min Focus</option><option value="50">50 min Focus</option></select><select id="breakSelect" onchange="resetTimer()"><option value="5" selected>5 min Break</option><option value="10">10 min Break</option><option value="15">15 min Break</option></select></div>
-    <div class="row"><button onclick="startTimer()">▶ Start</button><button onclick="pauseTimer()" class="secondary">⏸ Pause</button></div>
-    <div class="row"><button onclick="resetTimer()" class="secondary">↺ Reset</button><button onclick="switchMode()" id="switchBtn" class="secondary">Switch to Break</button></div>
-    <button onclick="toggleFocusMode()" class="secondary">🔒 Focus Lock Mode</button>
+<!-- FLASHCARDS -->
+<div id="page-cards" class="page">
+  <div class="card">
+    <h3>🃏 Flashcards</h3>
+    <select id="deck-select" onchange="loadDeck()">
+      <option value="general">General</option>
+      <option value="bio">Biology</option>
+      <option value="maths">Maths</option>
+      <option value="commerce">Commerce</option>
+      <option value="custom">My Cards</option>
+    </select>
+    <div class="flash" style="margin-top:10px" onclick="flipCard()">
+      <div class="q" id="card-q">Tap to start</div>
+      <div class="a" id="card-a"></div>
+      <div style="font-size:11px;color:#999;margin-top:8px">Tap card to flip</div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button style="background:#3dbd6a" onclick="answerCard(true)">✅ I Got It (+10)</button>
+      <button style="background:#ff4757" onclick="answerCard(false)">❌ Wrong (SORA +10)</button>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="secondary" onclick="nextCard()">Next →</button></div>
+    <p style="text-align:center">Score: <b id="card-score">0</b> / <span id="card-total">0</span></p>
   </div>
-  <div class="card"><h3>🎵 Sounds</h3><div class="row"><button onclick="toggleRain()" id="rainBtn">🌧 Rain: OFF</button><button onclick="testSound()" class="secondary">🔊 Test Sounds</button></div><audio id="rainAudio" loop><source src="https://www.soundjay.com/nature/rain-01.mp3" type="audio/mpeg"></audio><p style="font-size:12px;color:var(--muted);margin:0;">Rain needs internet on first play. All other sounds work offline.</p></div>
-  <div class="card"><h3>🎯 Quests</h3><div id="questList2"></div></div>
+  <div class="card">
+    <h3>➕ Add My Card</h3>
+    <input id="custom-q" placeholder="Question">
+    <input id="custom-a" placeholder="Answer" style="margin-top:8px">
+    <button style="margin-top:8px" onclick="addCustomCard()">Add Card</button>
+  </div>
 </div>
 
-<!-- CARDS -->
-<div id="screen-cards" class="screen">
-  <div class="card"><h3>📚 Flashcards</h3>
-    <select id="packSelect" onchange="loadPackFromSelect()"><option value="general">General</option><option value="bio">Biology</option><option value="maths">Maths</option><option value="commerce">Commerce</option></select>
-    <div class="flashCard" id="flashCard" onclick="flipCard()">Tap to flip!</div>
-    <p id="cardCount" style="text-align:center;font-size:13px;color:var(--muted);">Card 1 / 10</p>
-    <div class="row"><button onclick="flipCard()">🔄 Flip</button><button onclick="shuffleCards()" class="secondary">🔀 Shuffle</button></div>
-    <div class="row"><button onclick="markWrong()" style="background:var(--red);">✗ Wrong</button><button onclick="markRight()" style="background:var(--green);">✓ Right</button></div>
-    <div class="row"><button onclick="nextCard()" class="secondary">Next →</button><button onclick="editCard()" class="secondary">✏️ Edit</button><button onclick="deleteOneCard()" class="secondary">🗑 Delete</button></div>
-  </div>
-  <div class="card"><h3>➕ Add Your Own Card</h3><input id="qInput" placeholder="Question..."><input id="aInput" placeholder="Answer..."><button onclick="addCard()">Add Card ➕</button><button onclick="clearCards()" class="secondary">Clear My Cards</button></div>
+<!-- ACHIEVEMENTS -->
+<div id="page-awards" class="page">
+  <div class="card"><h3>🏆 Achievements</h3><div id="ach-list"></div></div>
+  <div class="card"><h3>📖 SORA's Diary - 9PM</h3><p id="diary-text" style="font-style:italic">SORA will write about your day at 9PM...</p><button class="secondary small" onclick="generateDiary()">✨ Ask SORA to Write Now</button></div>
 </div>
 
-<!-- QUESTS / STATS -->
-<div id="screen-quests" class="screen">
-  <div class="card"><h3>🎯 Today's Quests</h3><div id="questList3"></div></div>
-  <div class="card"><h3>📊 Weekly Chart</h3><div id="weekChart2"></div><p id="totalMins2" style="font-size:13px;color:var(--muted);"></p></div>
-  <div class="card"><h3>🏅 Achievements</h3><div id="achList2"></div></div>
-  <div class="card"><h3>📋 Share</h3><button onclick="copyStats()">Copy My Stats 📋</button></div>
-</div>
-
-<!-- SETTINGS -->
-<div id="screen-settings" class="screen">
-  <div class="card"><h3>👤 Your SORA</h3><input id="nameInput" placeholder="Name your SORA..." value="SORA"><button onclick="saveName()">Save Name 💖</button>
-    <p style="font-size:13px;color:var(--muted);">Change SORA's picture:</p><input type="file" accept="image/*" onchange="uploadSora(event)"><button onclick="resetSoraImg()" class="secondary">Reset to Default Image</button>
-  </div>
-  <div class="card"><h3>🎨 Theme</h3>
-    <div class="row"><button class="themeBtn" data-theme="light" onclick="setTheme('light')">Light ☀️</button><button class="themeBtn" data-theme="dark" onclick="setTheme('dark')">Dark 🌙</button><button class="themeBtn" data-theme="auto" onclick="setTheme('auto')">Auto 🔄</button></div>
-    <div class="row"><button class="themeBtn" data-theme="sakura" onclick="setTheme('sakura')">Sakura 🌸</button><button class="themeBtn" data-theme="midnight" onclick="setTheme('midnight')">Midnight 💜</button><button class="themeBtn" data-theme="ocean" onclick="setTheme('ocean')">Ocean 💚</button><button class="themeBtn" data-theme="matcha" onclick="setTheme('matcha')">Matcha 🍵</button></div>
-  </div>
-  <div class="card"><h3>🔊 Sound & Voice</h3>
-    <button onclick="toggleSound()" id="soundBtn">Sound: ON 🔊</button>
-    <button onclick="toggleVoice()" id="voiceBtn">Voice: ON 🎤</button>
-    <button onclick="testSound()" class="secondary">Test All Sounds 🔊</button>
-  </div>
-  <div class="card"><h3>⏰ Reminder</h3><button onclick="setReminder()">Set Daily Reminder ⏰</button></div>
-  <div class="card"><h3>🔍 Debug</h3><button onclick="showDebug()" class="secondary">Run Debug Check</button><div id="debugText"></div></div>
-  <div class="card"><h3>📱 Install App</h3><button onclick="showInstall()" class="secondary">How to Install as App</button><div id="installHelp" style="display:none;font-size:13px;line-height:1.6;">On Android Chrome: Tap ⋮ menu → Add to Home Screen → Install.<br>On iPhone Safari: Tap Share → Add to Home Screen.</div></div>
-  <div class="card"><h3>⚠️ Danger Zone</h3><button onclick="resetAll()" style="background:var(--red);">Reset Everything</button></div>
-</div>
-
-<!-- BOTTOM NAV -->
-<div class="bottomNav">
-  <button class="navBtn active" id="nav-home" onclick="showScreen('home')">🏠<br>Home</button>
-  <button class="navBtn" id="nav-focus" onclick="showScreen('focus')">🍅<br>Focus</button>
-  <button class="navBtn" id="nav-cards" onclick="showScreen('cards')">📚<br>Cards</button>
-  <button class="navBtn" id="nav-quests" onclick="showScreen('quests')">🎯<br>Quests</button>
-  <button class="navBtn" id="nav-settings" onclick="showScreen('settings')">⚙️<br>Settings</button>
-</div>
-
-<div id="toast" class="toast hidden"></div>
-
-<!-- SETUP MODAL -->
-<div id="setupModal" class="modal hidden"><div class="modalBox"><h2>Welcome to SORA! 💖</h2><p>Pick a study pack to start:</p><button onclick="pickPack('general')">📚 General</button><button onclick="pickPack('bio')">🧬 Biology</button><button onclick="pickPack('maths')">🔢 Maths</button><button onclick="pickPack('commerce')">💼 Commerce</button><button onclick="skipModal()" class="secondary">Skip for now</button></div></div>
+<nav class="tabs">
+  <button class="active" onclick="showPage('home',this)"><span>🏠</span>Home</button>
+  <button onclick="showPage('cards',this)"><span>🃏</span>Cards</button>
+  <button onclick="showPage('awards',this)"><span>🏆</span>Awards</button>
+</nav>
 
 <script src="data/quotes.js"></script>
 <script src="data/flashcards.js"></script>
+<script src="data/rival.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
