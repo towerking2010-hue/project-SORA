@@ -124,10 +124,11 @@
       if (!response.ok) throw new Error(data.error || 'AI service returned HTTP '+response.status);
       return data;
     };
+    let actionReceipts = [];
     try {
       let data = await requestGateway(messages);
       const toolCalls = Array.isArray(data.toolCalls) ? data.toolCalls.slice(0,5) : [];
-      const actionReceipts = [];
+      actionReceipts = [];
       if (toolCalls.length) {
         const providerCalls = toolCalls.map(call => ({
           id:String(call.id || ''), type:'function',
@@ -155,8 +156,9 @@
       persist(); render(); showBubble(answer.slice(0, 180), actionReceipts.length ? 'proud' : 'happy');
       if (prefs.autoSpeak) speak(answer);
     } catch (error) {
-      convo.messages.push({ role: 'assistant', content: 'I couldn’t reach my AI service: '+(error.message || 'network error')+'. Your message is saved. Check your connection and endpoint, then try again.', at: Date.now(), error: true });
-      persist(); render(); showBubble('The connection failed. Your message is safe; try again when you are online.','shocked');
+      const actionNote = actionReceipts.length ? ' I already ran these local actions: ' + actionReceipts.map(r => r.name + ' (' + (r.result?.ok ? 'completed' : 'not completed') + ')').join(', ') + '. Check the Planner or Study Library before asking me to repeat them.' : '';
+      convo.messages.push({ role: 'assistant', content: 'I couldn’t finish the AI response: '+(error.message || 'network error')+'. Your message is saved.' + actionNote, at: Date.now(), error: true, actionReceipts });
+      persist(); render(); showBubble(actionReceipts.length ? 'Some local actions ran, but I could not finish my reply. Check your Planner.' : 'The connection failed. Your message is safe; try again when you are online.','shocked');
     } finally { sending = false; render(); }
   }
   function populateVoices() {
