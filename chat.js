@@ -60,7 +60,7 @@
     }
     const endpoint = $('sora-ai-endpoint'); if (endpoint && document.activeElement !== endpoint) endpoint.value = config.endpoint || '';
     const status = $('sora-ai-status');
-    if (status) { status.textContent = config.endpoint ? 'AI endpoint configured · online replies enabled' : 'Offline study tools available · connect an AI endpoint for live chat'; status.classList.toggle('is-ready', !!config.endpoint); }
+    if (status) { status.textContent = config.endpoint ? 'AI endpoint configured · online chat and approved actions enabled' : 'Offline study tools available · connect an AI endpoint for live chat'; status.classList.toggle('is-ready', !!config.endpoint); }
     const sendBtn = $('sora-chat-send'); if (sendBtn) { sendBtn.disabled = sending; sendBtn.textContent = sending ? 'Thinking…' : 'Send'; }
     const mic = $('sora-chat-mic'); if (mic) { mic.textContent = listening ? '■ Stop' : '🎙 Voice'; mic.classList.toggle('is-listening', listening); }
     ['warmth','teasing','competitive','energy'].forEach(key => { const input = $('sora-pref-'+key); if (input && document.activeElement !== input) input.value = prefs[key]; const value = $('sora-pref-'+key+'-value'); if(value)value.textContent = prefs[key]; });
