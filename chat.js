@@ -193,7 +193,8 @@
     $('sora-chat-input')?.addEventListener('keydown', e => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} });
     $('sora-chat-mic')?.addEventListener('click', startVoice);
     $('sora-ai-save')?.addEventListener('click', saveEndpoint);
-    $('sora-chat-new')?.addEventListener('click', newChat);\n    $('sora-chat-history')?.addEventListener('change', e => { activeId = e.target.value; render(); });
+    $('sora-chat-new')?.addEventListener('click', newChat);
+    $('sora-chat-history')?.addEventListener('change', e => { activeId = e.target.value; render(); });
     $('sora-chat-clear')?.addEventListener('click', clearChats);
     $('sora-chat-export')?.addEventListener('click', exportChats);
     $('sora-backup-export')?.addEventListener('click', exportBackup);
