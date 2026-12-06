@@ -69,7 +69,7 @@ export default {
     if (declaredLength > 65536) return json({ error:'Request is too large.' },413,corsHeaders);
     let rawBody;
     try { rawBody = await request.text(); } catch { return json({ error:'Could not read request body.' },400,corsHeaders); }
-    if (rawBody.length > 65536) return json({ error:'Request is too large.' },413,corsHeaders);
+    if (new TextEncoder().encode(rawBody).byteLength > 65536) return json({ error:'Request is too large.' },413,corsHeaders);
     let body;
     try { body = JSON.parse(rawBody); } catch { return json({ error:'Request body must be valid JSON.' },400,corsHeaders); }
     if (!validMessages(body.messages)) return json({ error:'Messages are missing or exceed the allowed size.' },400,corsHeaders);
