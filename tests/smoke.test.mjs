@@ -37,7 +37,7 @@ test('app references the actual data globals and includes every face', async () 
   assert.match(app, /window\.FLASHCARDS/);
   assert.match(app, /SORA_QUOTES/);
   for (const face of ['normal', 'happy', 'angry', 'sleepy', 'proud', 'shocked']) {
-    assert.match(app, new RegExp(face + ':'));
+    assert.match(app, new RegExp(face + ':\\s*\'sora-icon\\.webp\''), face + ' state must use the approved canonical SORA artwork');
   }
   assert.doesNotMatch(app, /FLASHCARD_DATA/);
 });
@@ -67,6 +67,10 @@ test('celestial theme and new icon are wired into the app', async () => {
   assert.match(css, /--accent:#9b8cff/);
   assert.equal(manifest.icons[0].src, 'sora-icon.webp');
   assert.match(installer, /sora_launcher\.webp/);
+  assert.match(installer, /const sourceIcon = resolve\(root, 'sora-icon\.webp'\)/);
+  assert.match(builder, /sora-icon\.webp/);
+  assert.doesNotMatch(builder, /cp\(resolve\(root, 'assets\/sora\/sora-normal\.png'\), resolve\(out, 'sora-icon\.webp'\)\)/);
+  assert.match(html, /id="sora-img" src="sora-icon\.webp"/);
 });
 
 
