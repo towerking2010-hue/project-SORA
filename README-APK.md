@@ -32,3 +32,8 @@ Push a commit or open a pull request. The **SORA CI and Android APK** workflow r
 - If Android SDK is not found, install the SDK platform and build tools through Android Studio's SDK Manager.
 - If Java errors occur, use JDK 17.
 - If you change web assets, run `npm run build:web` and `npx cap sync android` before rebuilding.
+## SORA companion upgrade
+
+The `sora-companion-upgrade` branch adds a local Planner/Action Center and a guarded AI tool-calling layer. SORA can start/pause the focus timer, add/list/complete tasks, set in-app reminders, create flashcards, save Study Library notes, read local progress and make a simple study plan. Exact local commands also work without a live AI endpoint; AI-interpreted tool use requires the deployed gateway and a provider that supports OpenAI-compatible function calling.
+
+The PWA and Android launcher icon are generated from the same in-app normal SORA portrait. Her six expression assets share the same dark-haired, brown-eyed design. Android background reminders and native voice still require device-specific integration/testing; current reminders are best-effort while the app is running.
