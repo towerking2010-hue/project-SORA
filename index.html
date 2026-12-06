@@ -44,12 +44,14 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
 .theme-dot{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #ddd;cursor:pointer}
 </style>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="library.css">
 </head>
 <body>
 
 <header>
 <img class="brand-icon" src="sora-icon.webp" alt="SORA logo"><h1>✦ SORA ✦</h1>
-<p>YOUR TSUNDERE STUDY RIVAL • v1.4.1</p>
+<p>YOUR ADAPTIVE STUDY RIVAL • SORA 2.0 FOUNDATION</p>
 </header>
 
 <div id="sora-wrap">
@@ -167,15 +169,45 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
   </div>
 </div>
 
+
+<div id="page-chat" class="page">
+<section class="chat-shell">
+<div class="chat-top"><h2 id="sora-chat-title">SORA Chat</h2><select id="sora-chat-history" class="chat-history" aria-label="Open saved conversation"></select><div class="row" style="flex:0 0 auto"><button id="sora-chat-new" class="secondary small" type="button">＋ New</button><button id="sora-chat-stop-speech" class="secondary small" type="button">■</button></div></div>
+<p id="sora-ai-status" class="chat-status">Offline study tools available · connect an AI endpoint for live chat</p>
+<div id="sora-chat-messages" aria-live="polite" aria-label="SORA conversation"></div>
+<div class="chat-composer"><div class="chat-mode-row"><label for="sora-chat-mode" style="font-size:11px;color:var(--muted)">MODE</label><select id="sora-chat-mode" aria-label="Chat mode"><option value="chat">Study partner</option><option value="tutor">Tutor</option><option value="socratic">Socratic</option><option value="homework">Homework helper</option><option value="exam">Exam coach</option><option value="challenge">Challenge me</option></select></div>
+<textarea id="sora-chat-input" placeholder="Ask SORA anything about your studies…" aria-label="Message SORA"></textarea><div class="chat-actions"><button id="sora-chat-mic" class="secondary" type="button">🎙 Voice</button><button id="sora-chat-send" type="button">Send</button></div></div>
+</section>
+<details class="chat-settings"><summary>⚙ AI &amp; Voice settings · Adaptive personality · Backup</summary>
+<label for="sora-ai-endpoint">Secure SORA AI gateway URL</label><input id="sora-ai-endpoint" type="url" inputmode="url" placeholder="https://your-sora-gateway.workers.dev" autocomplete="url"><button id="sora-ai-save" class="secondary small" type="button" style="margin-top:8px">Save endpoint</button>
+<p style="font-size:11px;color:var(--muted);line-height:1.5">The AI provider key belongs on the server, never in this app. Without a configured endpoint, SORA keeps your message and offers offline study tools instead of pretending to be live AI.</p>
+<label><input id="sora-auto-speak" type="checkbox" style="width:auto;vertical-align:middle"> Automatically speak AI replies</label>
+<label for="sora-voice-choice">Device voice</label><select id="sora-voice-choice"><option value="">Automatic natural voice</option></select>
+<label for="sora-voice-rate">Speaking speed</label><input id="sora-voice-rate" type="range" min="0.8" max="1.2" step="0.1" value="1">
+<label for="sora-pref-warmth">Warmth <span id="sora-pref-warmth-value" class="chat-setting-value">3</span></label><input id="sora-pref-warmth" type="range" min="1" max="5" value="3">
+<label for="sora-pref-teasing">Playful teasing <span id="sora-pref-teasing-value" class="chat-setting-value">2</span></label><input id="sora-pref-teasing" type="range" min="1" max="5" value="2">
+<label for="sora-pref-competitive">Competitive energy <span id="sora-pref-competitive-value" class="chat-setting-value">3</span></label><input id="sora-pref-competitive" type="range" min="1" max="5" value="3">
+<label for="sora-pref-energy">Personality energy <span id="sora-pref-energy-value" class="chat-setting-value">2</span></label><input id="sora-pref-energy" type="range" min="1" max="5" value="2">
+<div class="row"><button id="sora-chat-export" class="secondary" type="button">Export chat</button><button id="sora-backup-export" class="secondary" type="button">Backup all data</button><button id="sora-chat-clear" class="secondary" type="button">Clear chat</button></div>
+<label for="sora-backup-import">Restore SORA backup (JSON)</label><input id="sora-backup-import" type="file" accept="application/json,.json"><p style="font-size:11px;color:var(--muted)">Restoring replaces matching local SORA records on this device. Export a backup first.</p>
+</details></div>
 <!-- ACHIEVEMENTS -->
 <div id="page-awards" class="page">
   <div class="card"><h3>🏆 Achievements</h3><div id="ach-list"></div></div>
   <div class="card"><h3>📖 SORA's Diary - 9PM</h3><p id="diary-text" style="font-style:italic">SORA will write about your day at 9PM...</p><button class="secondary small" onclick="generateDiary()">✨ Ask SORA to Write Now</button></div>
 </div>
 
+<div id="page-library" class="page">
+<section class="library-hero"><p class="eyebrow">YOUR PRIVATE STUDY SPACE</p><h2>Study Library</h2><p>Keep notes on this device, make review cards and revisit ideas before you forget.</p><div class="library-stats"><div><b id="library-note-count">0</b><span>Notes</span></div><div><b id="library-card-count">0</b><span>Review cards</span></div><div><b id="library-due-count">0</b><span>Due today</span></div></div></section>
+<section class="library-panel"><h3>✎ Save study material</h3><label for="library-subject">Subject</label><input id="library-subject" maxlength="60" placeholder="e.g. Biology"><label for="library-note-title">Note title</label><input id="library-note-title" maxlength="100" placeholder="e.g. Cell structure"><label for="library-note-body">Your notes</label><textarea id="library-note-body" rows="7" maxlength="30000" placeholder="Paste or write your notes here…"></textarea><div class="library-actions"><button id="library-save-note" type="button">Save note</button><label class="library-file" for="library-import-file">Import .txt / .md</label><input id="library-import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden></div><p class="library-hint">Notes stay in local app storage. Nothing is uploaded unless you choose to send text to an online AI service.</p><div id="library-notes" class="library-notes"></div></section>
+<section class="library-panel"><h3>＋ Create a review card</h3><label for="library-card-subject">Subject</label><input id="library-card-subject" maxlength="60" placeholder="e.g. Biology"><label for="library-card-question">Question</label><textarea id="library-card-question" rows="2" maxlength="1000" placeholder="What do you want to remember?"></textarea><label for="library-card-answer">Answer</label><textarea id="library-card-answer" rows="3" maxlength="3000" placeholder="Write a clear answer…"></textarea><button id="library-add-card" type="button">Add to spaced repetition</button></section>
+<section class="library-panel review-panel"><div class="review-head"><div><p class="eyebrow">SPACED REPETITION</p><h3>Review due cards</h3></div><span id="library-review-progress" class="review-count">0 due</span></div><div id="library-review-card" class="review-card"><p>You're all caught up. Add a card or come back when your next review is due.</p></div><div id="library-review-controls" class="review-controls" hidden><button id="library-show-answer" class="secondary" type="button">Show answer</button><button id="library-delete-review-card" class="secondary small" type="button">Delete card</button><div id="library-grade-buttons" class="grade-buttons" hidden><button data-grade="1" class="grade-again" type="button">Again</button><button data-grade="2" class="grade-hard" type="button">Hard</button><button data-grade="3" class="grade-good" type="button">Good</button><button data-grade="4" class="grade-easy" type="button">Easy</button></div></div></section>
+</div>
 <nav class="tabs">
   <button class="active" onclick="showPage('home',this)"><span>🏠</span>Home</button>
   <button onclick="showPage('cards',this)"><span>🃏</span>Cards</button>
+  <button onclick="showPage('chat',this)"><span>✦</span>Chat</button>
+  <button onclick="showPage('library',this)"><span>📚</span>Library</button>
   <button onclick="showPage('awards',this)"><span>🏆</span>Awards</button>
 </nav>
 
@@ -183,5 +215,7 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
 <script src="data/flashcards.js"></script>
 <script src="data/rival.js"></script>
 <script src="app.js"></script>
+<script src="chat.js"></script>
+<script src="library.js"></script>
 </body>
 </html>

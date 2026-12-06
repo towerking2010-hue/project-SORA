@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 const root = process.cwd();
 const out = resolve(root, 'www');
-const files = ['index.html', 'app.js', 'style.css', 'manifest.json', 'sw.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'sora-icon.webp'];
+const files = ['index.html', 'app.js', 'chat.js', 'library.js', 'style.css', 'chat.css', 'library.css', 'manifest.json', 'sw.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'sora-icon.webp'];
 const dirs = ['data', 'assets'];
 for (const path of [...files, ...dirs]) {
   try { await stat(resolve(root, path)); }
