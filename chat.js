@@ -200,5 +200,6 @@
     $('sora-chat-stop-speech')?.addEventListener('click',()=>{if('speechSynthesis'in window)speechSynthesis.cancel();});
   }
   window.SORAChat = { render, speak, send, startVoice, saveEndpoint };
-  if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', populateVoices);\n  document.addEventListener('DOMContentLoaded', () => { bind(); render(); });
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', populateVoices);
+  document.addEventListener('DOMContentLoaded', () => { bind(); render(); });
 })();
