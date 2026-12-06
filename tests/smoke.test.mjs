@@ -81,7 +81,7 @@ test('SORA 2.0 chat screen and offline assets are wired into the build', async (
   assert.ok(html.includes('chat.css'));
   assert.match(builder, /chat\.js/);
   assert.match(builder, /chat\.css/);
-  assert.match(sw, /sora-shell-v4/);
+  assert.match(sw, /sora-shell-v5/);
   assert.match(sw, /chat\.js/);
   assert.match(sw, /chat\.css/);
 });
