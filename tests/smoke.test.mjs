@@ -107,7 +107,7 @@ test('native Android reminders and user-controlled companion memory are configur
   assert.match(actions, /plugin\\.schedule/);
   assert.match(actions, /plugin\\.cancel/);
   assert.match(chat, /User-provided memory/);
-  assert.match(html, /This note is included in chat requests/);
+  assert.match(html, /this note is included in chat requests/i);
 });
 
 test('AI gateway validates requests and never requires a client-side provider key', async () => {
