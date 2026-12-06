@@ -55,7 +55,7 @@ test('SORA can start, pause and reset the existing focus timer', () => {
   assert.match(h.api.handleCommand('start pomodoro for 50 minutes'), /Focus timer started/);
   assert.deepEqual(h.calls.slice(0, 3), [['minutes', 50], ['start'], ['page', 'home']]);
   assert.match(h.api.handleCommand('pause timer'), /Timer paused/);
-  assert.match(h.api.handleCommand('reset timer'), /reset confirmation/);
+  assert.match(h.api.handleCommand('reset timer'), /Timer reset/);
   assert.ok(h.calls.some(call => call[0] === 'pause'));
   assert.ok(h.calls.some(call => call[0] === 'reset'));
 });
@@ -92,4 +92,11 @@ test('web and Android launcher builds use the canonical in-app SORA artwork', as
   assert.ok(builder.includes('sora-icon.webp'));
   assert.ok(androidIcon.includes('assets/sora/sora-normal.png'));
   assert.equal(manifest.icons[0].src, 'sora-icon.webp');
+});
+
+test('SORA does not change a timer duration while an XP wager is active', () => {
+  const h = createHarness();
+  h.values.set('sora_v14', JSON.stringify({currentBet:20}));
+  assert.match(h.api.handleCommand('start pomodoro for 50 minutes'), /active XP wager/);
+  assert.equal(h.calls.length, 0);
 });
