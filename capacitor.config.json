@@ -2,5 +2,13 @@
   "appId": "com.sora.studybuddy",
   "appName": "SORA",
   "webDir": "www",
-  "server": { "androidScheme": "https" }
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#ff6fae"
+    }
+  }
 }
