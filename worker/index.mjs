@@ -35,7 +35,7 @@ function validMessages(messages) {
       for (const call of m.tool_calls) {
         const name = call?.function?.name;
         const args = call?.function?.arguments;
-        if (typeof call?.id !== 'string' || call.id.length > 160 || !TOOL_NAMES.has(name) || typeof args !== 'string' || args.length > 5000) return false;
+        if (typeof call?.id !== 'string' || call.id.length > 160 || !TOOL_NAMES.has(name) || typeof args !== 'string' || args.length > 8000) return false;
       }
     }
     if (total > 30000) return false;
@@ -78,7 +78,7 @@ export default {
       const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls.slice(0,8).flatMap(call => {
         const name = call?.function?.name;
         const args = call?.function?.arguments;
-        if (!TOOL_NAMES.has(name) || typeof args !== 'string' || args.length > 5000) return [];
+        if (!call?.id || !TOOL_NAMES.has(name) || typeof args !== 'string' || args.length > 8000) return [];
         return [{ id:String(call.id || ''), name, arguments:args }];
       }) : [];
       if (!reply && !toolCalls.length) return json({error:'AI provider returned no message.'},502,corsHeaders);
