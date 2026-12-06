@@ -53,6 +53,11 @@
     }
     list.scrollTop = list.scrollHeight;
     const title = $('sora-chat-title'); if (title) title.textContent = convo.title || 'SORA Chat';
+    const history = $('sora-chat-history');
+    if (history) {
+      history.innerHTML = conversations.map(c => '<option value="'+escapeText(c.id)+'">'+escapeText(c.title || 'New conversation')+'</option>').join('');
+      history.value = activeId;
+    }
     const endpoint = $('sora-ai-endpoint'); if (endpoint && document.activeElement !== endpoint) endpoint.value = config.endpoint || '';
     const status = $('sora-ai-status');
     if (status) { status.textContent = config.endpoint ? 'AI endpoint configured · online replies enabled' : 'Offline study tools available · connect an AI endpoint for live chat'; status.classList.toggle('is-ready', !!config.endpoint); }
@@ -188,7 +193,7 @@
     $('sora-chat-input')?.addEventListener('keydown', e => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} });
     $('sora-chat-mic')?.addEventListener('click', startVoice);
     $('sora-ai-save')?.addEventListener('click', saveEndpoint);
-    $('sora-chat-new')?.addEventListener('click', newChat);
+    $('sora-chat-new')?.addEventListener('click', newChat);\n    $('sora-chat-history')?.addEventListener('change', e => { activeId = e.target.value; render(); });
     $('sora-chat-clear')?.addEventListener('click', clearChats);
     $('sora-chat-export')?.addEventListener('click', exportChats);
     $('sora-backup-export')?.addEventListener('click', exportBackup);
