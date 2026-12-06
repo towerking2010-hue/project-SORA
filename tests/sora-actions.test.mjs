@@ -29,7 +29,7 @@ function createHarness() {
     confirm() { return true; }
   };
   vm.runInNewContext(source, context, { filename: 'actions.js' });
-  return { api: window.SORAActions, values, calls };
+  return { api: window.SORAActions, values, calls, window };
 }
 
 test('SORA can add, list and complete persistent tasks', () => {
@@ -68,6 +68,26 @@ test('SORA can create flashcards and save Study Library notes locally', () => {
   const library = JSON.parse(h.values.get('sora_learning_v1'));
   assert.equal(app.custom[0].q, 'What is a cell?');
   assert.equal(library.notes[0].title, 'Cell basics');
+});
+
+test('native Android reminders are scheduled and cancelled with task completion', async () => {
+  const h = createHarness();
+  const scheduled = [], cancelled = [];
+  h.window.Capacitor = { Plugins:{ LocalNotifications:{
+    async checkPermissions(){ return {display:'granted'}; },
+    async requestPermissions(){ return {display:'granted'}; },
+    async schedule(options){ scheduled.push(options); },
+    async cancel(options){ cancelled.push(options); }
+  } } };
+  const task = h.api.addTask('Revise chemistry',Date.now()+60000);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(scheduled.length,1);
+  assert.equal(scheduled[0].notifications[0].body,'Revise chemistry');
+  assert.equal(JSON.parse(h.values.get('sora_actions_v1')).tasks[0].notificationScheduledAt > 0,true);
+  h.api.completeTask(1);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(cancelled.length,1);
+  assert.equal(cancelled[0].notifications[0].id,scheduled[0].notifications[0].id);
 });
 
 test('unknown requests are not falsely reported as completed actions', () => {
