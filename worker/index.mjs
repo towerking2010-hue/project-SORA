@@ -55,10 +55,23 @@ export default {
     const url = new URL(request.url);
     if (url.pathname !== '/api/chat') return json({ error:'Not found' },404);
     if (request.method !== 'POST') return json({ error:'Method not allowed' },405,corsHeaders);
-    if (origin && !Object.keys(corsHeaders).length) return json({ error:'Origin not allowed' },403);
+    if (origin && !Object.keys(corsHeaders).length) return json({ error:'Origin not allowed' },403,corsHeaders);
+    if (env.REQUIRE_RATE_LIMIT === 'true' && !env.CHAT_LIMITER) return json({ error:'AI gateway protection is not configured.' },503,corsHeaders);
+    if (env.CHAT_LIMITER) {
+      const clientKey = request.headers.get('CF-Connecting-IP') || 'unknown-client';
+      try {
+        const decision = await env.CHAT_LIMITER.limit({ key:clientKey });
+        if (!decision?.success) return json({ error:'SORA is receiving too many requests from this network. Please wait a minute and try again.' },429,corsHeaders);
+      } catch { return json({ error:'AI gateway protection is temporarily unavailable.' },503,corsHeaders); }
+    }
     if (!env.AI_API_KEY || !env.AI_BASE_URL || !env.AI_MODEL) return json({ error:'AI service is not configured on the server.' },503,corsHeaders);
+    const declaredLength = Number(request.headers.get('Content-Length') || 0);
+    if (declaredLength > 65536) return json({ error:'Request is too large.' },413,corsHeaders);
+    let rawBody;
+    try { rawBody = await request.text(); } catch { return json({ error:'Could not read request body.' },400,corsHeaders); }
+    if (rawBody.length > 65536) return json({ error:'Request is too large.' },413,corsHeaders);
     let body;
-    try { body = await request.json(); } catch { return json({ error:'Request body must be valid JSON.' },400,corsHeaders); }
+    try { body = JSON.parse(rawBody); } catch { return json({ error:'Request body must be valid JSON.' },400,corsHeaders); }
     if (!validMessages(body.messages)) return json({ error:'Messages are missing or exceed the allowed size.' },400,corsHeaders);
     const base = String(env.AI_BASE_URL).replace(/\/+$/,'');
     if (!/^https:\/\//i.test(base)) return json({ error:'AI_BASE_URL must use HTTPS.' },500,corsHeaders);
