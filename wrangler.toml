@@ -1,0 +1,10 @@
+name = "sora-ai-gateway"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Comma-separated HTTPS origins for the web/PWA deployment.
+# capacitor://localhost and http://localhost are allowed for Capacitor development.
+ALLOWED_ORIGINS = ""
+# Set AI_BASE_URL and AI_MODEL here only if they are non-secret.
+# Set AI_API_KEY with: npx wrangler secret put AI_API_KEY
