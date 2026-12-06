@@ -59,7 +59,9 @@
     const sendBtn = $('sora-chat-send'); if (sendBtn) { sendBtn.disabled = sending; sendBtn.textContent = sending ? 'Thinking…' : 'Send'; }
     const mic = $('sora-chat-mic'); if (mic) { mic.textContent = listening ? '■ Stop' : '🎙 Voice'; mic.classList.toggle('is-listening', listening); }
     ['warmth','teasing','competitive','energy'].forEach(key => { const input = $('sora-pref-'+key); if (input && document.activeElement !== input) input.value = prefs[key]; const value = $('sora-pref-'+key+'-value'); if(value)value.textContent = prefs[key]; });
-    const auto = $('sora-auto-speak'); if (auto) auto.checked = !!prefs.autoSpeak;\n    const rate = $('sora-voice-rate'); if (rate && document.activeElement !== rate) rate.value = prefs.voiceRate || 1;\n    populateVoices();
+    const auto = $('sora-auto-speak'); if (auto) auto.checked = !!prefs.autoSpeak;
+    const rate = $('sora-voice-rate'); if (rate && document.activeElement !== rate) rate.value = prefs.voiceRate || 1;
+    populateVoices();
   }
   function speak(text) {
     if (!('speechSynthesis' in window)) { toast('Speech playback is not available on this device.'); return; }
@@ -117,7 +119,13 @@
       persist(); render(); showBubble('The connection failed. Your message is safe; try again when you are online.','shocked');
     } finally { sending = false; render(); }
   }
-  function populateVoices() {\n    const select = $('sora-voice-choice'); if (!select || !('speechSynthesis' in window)) return;\n    const voices = speechSynthesis.getVoices(); const current = prefs.voiceURI || '';\n    if (select.options.length !== voices.length + 1) { select.innerHTML = '<option value="">Automatic natural voice</option>' + voices.map(v => '<option value="'+escapeText(v.voiceURI)+'">'+escapeText(v.name)+' ('+escapeText(v.lang)+')</option>').join(''); }\n    select.value = current;\n  }\n  function startVoice() {
+  function populateVoices() {
+    const select = $('sora-voice-choice'); if (!select || !('speechSynthesis' in window)) return;
+    const voices = speechSynthesis.getVoices(); const current = prefs.voiceURI || '';
+    if (select.options.length !== voices.length + 1) { select.innerHTML = '<option value="">Automatic natural voice</option>' + voices.map(v => '<option value="'+escapeText(v.voiceURI)+'">'+escapeText(v.name)+' ('+escapeText(v.lang)+')</option>').join(''); }
+    select.value = current;
+  }
+  function startVoice() {
     const API = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!API) { toast('Voice input is not supported in this browser. You can still type.'); return; }
     if (listening) { recognition?.stop(); listening = false; render(); return; }
@@ -185,7 +193,9 @@
     $('sora-chat-export')?.addEventListener('click', exportChats);
     $('sora-backup-export')?.addEventListener('click', exportBackup);
     $('sora-backup-import')?.addEventListener('change', e => importBackup(e.target.files?.[0]));
-    $('sora-auto-speak')?.addEventListener('change', e => updatePref('autoSpeak',e.target.checked));\n    $('sora-voice-choice')?.addEventListener('change', e => { prefs.voiceURI = e.target.value; saveJSON(PREF_KEY,prefs); });\n    $('sora-voice-rate')?.addEventListener('input', e => { prefs.voiceRate = Math.max(0.8,Math.min(1.2,Number(e.target.value)||1)); saveJSON(PREF_KEY,prefs); });
+    $('sora-auto-speak')?.addEventListener('change', e => updatePref('autoSpeak',e.target.checked));
+    $('sora-voice-choice')?.addEventListener('change', e => { prefs.voiceURI = e.target.value; saveJSON(PREF_KEY,prefs); });
+    $('sora-voice-rate')?.addEventListener('input', e => { prefs.voiceRate = Math.max(0.8,Math.min(1.2,Number(e.target.value)||1)); saveJSON(PREF_KEY,prefs); });
     ['warmth','teasing','competitive','energy'].forEach(k => $('sora-pref-'+k)?.addEventListener('input',e=>updatePref(k,e.target.value)));
     $('sora-chat-stop-speech')?.addEventListener('click',()=>{if('speechSynthesis'in window)speechSynthesis.cancel();});
   }
