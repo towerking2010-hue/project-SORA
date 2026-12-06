@@ -99,15 +99,23 @@
     if (!convo.messages.length) convo.title = text.slice(0, 42) + (text.length > 42 ? '…' : '');
     convo.messages.push({ role: 'user', content: text, at: Date.now() });
     convo.updatedAt = Date.now(); input.value = ''; persist(); render();
+    const localActionReply = window.SORAActions?.handleCommand(text);
+    if (typeof localActionReply === 'string' && localActionReply) {
+      convo.messages.push({ role: 'assistant', content: localActionReply, at: Date.now(), action: true });
+      persist(); render(); showBubble(localActionReply.slice(0, 180), 'happy');
+      if (prefs.autoSpeak) speak(localActionReply);
+      return;
+    }
     if (!config.endpoint) {
       convo.messages.push({ role: 'assistant', content: 'I can still help you study offline with your flashcards, focus timer, quests and saved progress. For a live AI conversation, connect a secure SORA AI endpoint in the settings below. I won’t pretend this scripted fallback is a real AI answer.', at: Date.now(), local: true });
       persist(); render(); showBubble('Live AI is not connected yet. Your study tools still work offline.','sleepy'); return;
     }
     sending = true; render();
     const mode = $('sora-chat-mode')?.value || 'chat';
+    const actionContext = window.SORAActions?.getContext?.() || 'No local task data is available.';
     const payload = {
       mode, personality: prefs,
-      messages: [{ role: 'system', content: systemInstruction(mode) }, ...convo.messages.slice(-20).map(m => ({ role: m.role, content: m.content }))]
+      messages: [{ role: 'system', content: systemInstruction(mode) + ' Local action policy: you may describe available local commands, but never claim to have performed an action unless the app confirms it. Supported local actions include starting/pausing/resetting the focus timer, adding/listing/completing tasks, setting in-app reminders, creating flashcards, saving notes, viewing progress and making a simple study plan. Current local task context: ' + actionContext }, ...convo.messages.slice(-20).map(m => ({ role: m.role, content: m.content }))]
     };
     try {
       const url = config.endpoint.replace(/\/+$/, '') + '/api/chat';
@@ -161,7 +169,7 @@
     conversations = []; activeId = makeId(); persist(); render(); toast('Chat history cleared.');
   }
   function exportBackup() {
-    const keys = ['sora_v14','sora_rival_v14','sora_learning_v1',CHAT_KEY,PREF_KEY,CONFIG_KEY];
+    const keys = ['sora_v14','sora_rival_v14','sora_learning_v1','sora_actions_v1',CHAT_KEY,PREF_KEY,CONFIG_KEY];
     const data = {};
     for (const key of keys) { try { const raw = localStorage.getItem(key); if (raw !== null) data[key] = JSON.parse(raw); } catch {} }
     const blob = new Blob([JSON.stringify({ app:'SORA', version:1, exportedAt:new Date().toISOString(), data },null,2)],{type:'application/json'});
@@ -173,7 +181,7 @@
     try {
       const backup = JSON.parse(await file.text());
       if (backup.app !== 'SORA' || backup.version !== 1 || !backup.data || typeof backup.data !== 'object') throw new Error('This is not a supported SORA backup.');
-      const allowed = ['sora_v14','sora_rival_v14','sora_learning_v1',CHAT_KEY,PREF_KEY,CONFIG_KEY];
+      const allowed = ['sora_v14','sora_rival_v14','sora_learning_v1','sora_actions_v1',CHAT_KEY,PREF_KEY,CONFIG_KEY];
       if (backup.data.sora_v14 !== undefined && (!backup.data.sora_v14 || typeof backup.data.sora_v14 !== 'object' || Array.isArray(backup.data.sora_v14))) throw new Error('Study progress data is invalid.');
       if (backup.data.sora_rival_v14 !== undefined && (!backup.data.sora_rival_v14 || typeof backup.data.sora_rival_v14 !== 'object' || Array.isArray(backup.data.sora_rival_v14))) throw new Error('Rival progress data is invalid.');
       if (backup.data.sora_learning_v1 !== undefined && (!backup.data.sora_learning_v1 || typeof backup.data.sora_learning_v1 !== 'object' || Array.isArray(backup.data.sora_learning_v1) || !Array.isArray(backup.data.sora_learning_v1.notes) || !Array.isArray(backup.data.sora_learning_v1.cards))) throw new Error('Study library backup data is invalid.');
