@@ -248,7 +248,9 @@ This document remains the full product roadmap. The `sora-2.0-foundation` branch
 - Added tutor, Socratic, homework, exam and challenge mode selection.
 - Added an adaptive personality preference panel for warmth, teasing, competitiveness and energy.
 - Added device/browser speech synthesis, speech recognition when available, auto-speak and stop-speaking controls. Recognition is capability-detected; typed chat remains available if unsupported.
-- Added local JSON backup/restore for existing study progress, rival progress, chats and companion settings.
+- Added local JSON backup/restore for existing study progress, rival progress, chats, companion settings and study library.
+- Added a private offline notes library with subject/title organization, edit/delete and `.txt`/`.md` import.
+- Added manual Q&A card creation and SM-2-style spaced repetition with Again/Hard/Good/Easy grading and due dates.
 - Added a Cloudflare Worker gateway using an OpenAI-compatible provider interface. Provider secrets stay server-side and are never bundled in the app.
 - Added gateway deployment instructions, chat assets to the web build/offline cache, and automated smoke tests for the chat and gateway.
 
