@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('application scripts parse without syntax errors', async () => {
-  for (const path of ['app.js', 'data/rival.js', 'data/flashcards.js', 'data/quotes.js', 'sw.js']) {
+  for (const path of ['app.js', 'chat.js', 'data/rival.js', 'data/flashcards.js', 'data/quotes.js', 'sw.js']) {
     new vm.Script(await read(path), { filename: path });
   }
 });
@@ -67,4 +67,37 @@ test('celestial theme and new icon are wired into the app', async () => {
   assert.match(css, /--accent:#9b8cff/);
   assert.equal(manifest.icons[0].src, 'sora-icon.webp');
   assert.match(installer, /sora_launcher\.webp/);
+});
+
+
+test('SORA 2.0 chat screen and offline assets are wired into the build', async () => {
+  const html = await read('index.html');
+  const builder = await read('scripts/prepare-web.mjs');
+  const sw = await read('sw.js');
+  for (const id of ['page-chat','sora-chat-messages','sora-chat-input','sora-chat-mode','sora-ai-endpoint','sora-backup-export','sora-backup-import']) {
+    assert.ok(html.includes(id), 'chat screen should include ' + id);
+  }
+  assert.ok(html.includes('chat.js'));
+  assert.ok(html.includes('chat.css'));
+  assert.match(builder, /chat\.js/);
+  assert.match(builder, /chat\.css/);
+  assert.match(sw, /sora-shell-v4/);
+  assert.match(sw, /chat\.js/);
+  assert.match(sw, /chat\.css/);
+});
+
+test('AI gateway validates requests and never requires a client-side provider key', async () => {
+  const { default: gateway } = await import('../worker/index.mjs');
+  const missingConfig = await gateway.fetch(new Request('https://sora.test/api/chat', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({messages:[{role:'user',content:'Hello'}]})
+  }), {});
+  assert.equal(missingConfig.status, 503);
+  const invalidPayload = await gateway.fetch(new Request('https://sora.test/api/chat', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({messages:'not-an-array'})
+  }), {AI_API_KEY:'test',AI_BASE_URL:'https://provider.test/v1',AI_MODEL:'test'});
+  assert.equal(invalidPayload.status, 400);
+  const notFound = await gateway.fetch(new Request('https://sora.test/other', {method:'GET'}), {});
+  assert.equal(notFound.status, 404);
+  const client = await read('chat.js');
+  assert.doesNotMatch(client, /AI_API_KEY|Bearer\s*\+/);
 });
