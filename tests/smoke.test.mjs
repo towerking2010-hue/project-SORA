@@ -79,7 +79,7 @@ test('SORA 2.0 chat screen and offline assets are wired into the build', async (
   const html = await read('index.html');
   const builder = await read('scripts/prepare-web.mjs');
   const sw = await read('sw.js');
-  for (const id of ['page-chat','page-planner','sora-chat-messages','sora-chat-history','sora-chat-input','sora-chat-mode','sora-ai-endpoint','sora-backup-export','sora-backup-import']) {
+  for (const id of ['page-chat','page-planner','sora-chat-messages','sora-chat-history','sora-chat-input','sora-chat-mode','sora-ai-endpoint','sora-memory','sora-backup-export','sora-backup-import']) {
     assert.ok(html.includes(id), 'chat screen should include ' + id);
   }
   assert.ok(html.includes('chat.js'));
@@ -95,6 +95,19 @@ test('SORA 2.0 chat screen and offline assets are wired into the build', async (
   assert.match(sw, /chat\.css/);
   assert.match(sw, /actions\.js/);
   assert.match(sw, /actions\.css/);
+});
+
+test('native Android reminders and user-controlled companion memory are configured', async () => {
+  const pkg = JSON.parse(await read('package.json'));
+  const actions = await read('actions.js');
+  const chat = await read('chat.js');
+  const html = await read('index.html');
+  assert.match(pkg.dependencies['@capacitor/local-notifications'], /^\\^6\\./);
+  assert.match(actions, /Capacitor\\?\\.Plugins\\?\\.LocalNotifications/);
+  assert.match(actions, /plugin\\.schedule/);
+  assert.match(actions, /plugin\\.cancel/);
+  assert.match(chat, /User-provided memory/);
+  assert.match(html, /This note is included in chat requests/);
 });
 
 test('AI gateway validates requests and never requires a client-side provider key', async () => {
