@@ -74,7 +74,7 @@ test('SORA 2.0 chat screen and offline assets are wired into the build', async (
   const html = await read('index.html');
   const builder = await read('scripts/prepare-web.mjs');
   const sw = await read('sw.js');
-  for (const id of ['page-chat','sora-chat-messages','sora-chat-input','sora-chat-mode','sora-ai-endpoint','sora-backup-export','sora-backup-import']) {
+  for (const id of ['page-chat','sora-chat-messages','sora-chat-history','sora-chat-input','sora-chat-mode','sora-ai-endpoint','sora-backup-export','sora-backup-import']) {
     assert.ok(html.includes(id), 'chat screen should include ' + id);
   }
   assert.ok(html.includes('chat.js'));
