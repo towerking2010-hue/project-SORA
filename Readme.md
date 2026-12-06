@@ -23,7 +23,7 @@ See [README-APK.md](README-APK.md). The Android project is generated from the we
 Study progress, settings, custom flashcards and rival progress are stored locally in the browser/app WebView using localStorage. No account or remote AI service is currently required. Clearing app/site storage will erase local progress, so back up device data before clearing it.
 
 ## SORA 2.0 roadmap
-The selected upgrade direction is **hybrid AI, natural voice and adaptive personality**. See [docs/SORA_2.0_ROADMAP.md](docs/SORA_2.0_ROADMAP.md) for the full product scope, secure architecture, delivery phases and acceptance criteria. The roadmap is a plan; its AI chat, backend, speech recognition and adaptive personality features are not implemented yet.
+The selected upgrade direction is **hybrid AI, natural voice and adaptive personality**. The SORA 2.0 foundation now includes a persistent chat interface, tutor-mode selector, adaptive personality controls, device speech input/output when supported, and local chat/data backup and restore. For live generative AI, deploy the secure gateway described in [docs/AI_GATEWAY_SETUP.md](docs/AI_GATEWAY_SETUP.md) and configure its HTTPS URL in Chat settings. The app does not ship a provider API key; online AI remains unavailable until a gateway and provider credentials are configured. See [docs/SORA_2.0_ROADMAP.md](docs/SORA_2.0_ROADMAP.md) for remaining planned phases.
 
 ## Notes
 Speech currently uses voices provided by the device/browser. Japanese speech requires a Japanese voice to be installed. SORA's dialogue is scripted; this stabilization version does not connect to a generative AI service.
