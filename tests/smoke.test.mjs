@@ -90,7 +90,7 @@ test('SORA 2.0 chat screen and offline assets are wired into the build', async (
   assert.match(builder, /chat\.css/);
   assert.match(builder, /actions\.js/);
   assert.match(builder, /actions\.css/);
-  assert.match(sw, /sora-shell-v6/);
+  assert.match(sw, /sora-shell-v7/);
   assert.match(sw, /chat\.js/);
   assert.match(sw, /chat\.css/);
   assert.match(sw, /actions\.js/);
@@ -139,7 +139,7 @@ test('study library, notes import and spaced repetition are wired into the app',
   for (const id of ['page-library','library-note-body','library-import-file','library-add-card','library-review-card','library-grade-buttons']) assert.ok(html.includes(id), 'missing library UI: '+id);
   assert.match(html,/showPage\('library',this\)/);
   assert.match(builder,/library\.js/); assert.match(builder,/library\.css/); assert.match(builder,/actions\.js/); assert.match(builder,/actions\.css/);
-  assert.match(sw,/sora-shell-v6/); assert.match(sw,/library\.js/); assert.match(sw,/library\.css/); assert.match(sw,/actions\.js/); assert.match(sw,/actions\.css/);
+  assert.match(sw,/sora-shell-v7/); assert.match(sw,/library\.js/); assert.match(sw,/library\.css/); assert.match(sw,/actions\.js/); assert.match(sw,/actions\.css/);
   assert.match(library,/sora_learning_v1/); assert.match(library,/function gradeCard/); assert.match(library,/function importFile/);
   assert.doesNotMatch(library,/fetch\s*\(/);
 });
