@@ -1,4 +1,4 @@
-const CACHE_NAME='sora-shell-v6';
+const CACHE_NAME='sora-shell-v7';
 const APP_SHELL=['./','./index.html','./app.js','./chat.js','./library.js','./actions.js','./style.css','./chat.css','./library.css','./actions.css','./manifest.json','./data/quotes.js','./data/flashcards.js','./data/rival.js','./assets/sora/sora-normal.png','./assets/sora/sora-happy.png','./assets/sora/sora-angry.png','./assets/sora/sora-sleepy.png','./assets/sora/sora-proud.png','./assets/sora/sora-shocked.png','./sora-icon.webp'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('sora-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))));self.clients.claim();});
