@@ -68,13 +68,13 @@
     app.custom.push({ q: clean(question).slice(0, 1000), a: String(answer || '').trim().slice(0, 3000) });
     try { localStorage.setItem(key, JSON.stringify(app)); return true; } catch { return false; }
   }
-  function addNote(title, body) {
+  function addNote(title, body, subject = 'General') {
     const key = 'sora_learning_v1';
     let library;
     try { library = JSON.parse(localStorage.getItem(key) || '{}'); } catch { library = {}; }
     if (!Array.isArray(library.notes)) library.notes = [];
     if (!Array.isArray(library.cards)) library.cards = [];
-    library.notes.unshift({ id: makeId(), subject: 'General', title: clean(title).slice(0, 100), body: String(body || '').trim().slice(0, 30000), createdAt: now(), updatedAt: now() });
+    library.notes.unshift({ id: makeId(), subject: clean(subject).slice(0, 60) || 'General', title: clean(title).slice(0, 100), body: String(body || '').trim().slice(0, 30000), createdAt: now(), updatedAt: now() });
     try { localStorage.setItem(key, JSON.stringify(library)); window.SORALibrary?.render?.(); return true; } catch { return false; }
   }
   function progressSummary() {
@@ -139,6 +139,61 @@
     if (/^(?:make|create|plan) (?:my )?(?:study )?plan(?: for today)?\??$/i.test(input) || /^what should i study\??$/i.test(input)) return studyPlan();
     return null;
   }
+  function executeTool(name, args = {}) {
+    if (!args || typeof args !== 'object' || Array.isArray(args)) return { ok:false, error:'Tool arguments must be an object.' };
+    switch (name) {
+      case 'start_focus_timer': {
+        const minutes = args.minutes === undefined ? null : Number(args.minutes);
+        if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 180)) return { ok:false, error:'Timer duration must be between 1 and 180 minutes.' };
+        let app = {};
+        try { app = JSON.parse(localStorage.getItem('sora_v14') || '{}'); } catch {}
+        if (minutes !== null && Number(app.currentBet) > 0) return { ok:false, error:'An XP wager is active. Finish the current session before changing its duration.' };
+        if (minutes !== null) window.setPomodoro?.(minutes);
+        if (typeof window.startPomodoro !== 'function') return { ok:false, error:'The focus timer is unavailable.' };
+        window.startPomodoro(); window.showPage?.('home');
+        return { ok:true, message:'Focus timer started.', minutes:minutes || Number(app.pomodoroLen) || 25 };
+      }
+      case 'pause_focus_timer':
+        if (typeof window.pausePomodoro !== 'function') return { ok:false, error:'The focus timer is unavailable.' };
+        window.pausePomodoro(); return { ok:true, message:'Focus timer paused.' };
+      case 'add_task': {
+        const title = clean(args.title);
+        if (!title) return { ok:false, error:'Task title is required.' };
+        let dueAt = null;
+        if (args.remind_in_minutes !== undefined) {
+          const minutes = Number(args.remind_in_minutes);
+          if (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080) return { ok:false, error:'Reminder must be between 1 minute and 7 days.' };
+          dueAt = now() + minutes * 60000;
+        }
+        const task = addTask(title, dueAt);
+        return task ? { ok:true, message:'Task saved.', task:{ title:task.title, dueAt:task.dueAt } } : { ok:false, error:'Task could not be saved.' };
+      }
+      case 'list_tasks':
+        return { ok:true, tasks:state.tasks.filter(t => !t.completedAt).slice(0,100).map((t,i)=>({number:i+1,title:t.title,dueAt:t.dueAt||null})) };
+      case 'complete_task': {
+        const number = Number(args.task_number);
+        if (!Number.isInteger(number) || number < 1 || number > 100) return { ok:false, error:'Task number is invalid.' };
+        const task = completeTask(number);
+        return task ? { ok:true, message:'Task completed.', title:task.title } : { ok:false, error:'No unfinished task has that number.' };
+      }
+      case 'create_flashcard': {
+        const question = String(args.question || '').trim(), answer = String(args.answer || '').trim();
+        if (!question || question.length > 1000 || !answer || answer.length > 3000) return { ok:false, error:'Flashcard question or answer is missing or too long.' };
+        return addFlashcard(question,answer) ? { ok:true, message:'Flashcard saved to the custom deck.' } : { ok:false, error:'Flashcard could not be saved.' };
+      }
+      case 'save_note': {
+        const title = String(args.title || '').trim(), body = String(args.body || '').trim(), subject = clean(args.subject || 'General');
+        if (!title || title.length > 100 || !body || body.length > 30000 || subject.length > 60) return { ok:false, error:'Note title, subject or content is invalid.' };
+        return addNote(title,body,subject) ? { ok:true, message:'Note saved to the local Study Library.', title, subject } : { ok:false, error:'Note could not be saved.' };
+      }
+      case 'get_progress':
+        return { ok:true, summary:progressSummary() };
+      case 'make_study_plan':
+        return { ok:true, plan:studyPlan() };
+      default:
+        return { ok:false, error:'That action is not on SORA’s approved tool list.' };
+    }
+  }
   async function checkReminders() {
     const due = state.tasks.filter(t => t.dueAt && !t.completedAt && !t.remindedAt && t.dueAt <= now());
     for (const task of due) {
@@ -168,6 +223,6 @@
     $('planner-task-input')?.addEventListener('keydown', event => { if (event.key === 'Enter') $('planner-add-task')?.click(); });
     $('planner-notifications')?.addEventListener('click', requestNotifications);
   }
-  window.SORAActions = { handleCommand, addTask, completeTask, render, taskSummary, getContext: () => taskSummary() };
+  window.SORAActions = { handleCommand, executeTool, addTask, completeTask, render, taskSummary, getContext: () => taskSummary() };
   document.addEventListener('DOMContentLoaded', () => { bind(); render(); checkReminders(); setInterval(checkReminders, 30000); });
 })();
