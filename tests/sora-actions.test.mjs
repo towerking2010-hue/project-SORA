@@ -88,8 +88,8 @@ test('web and Android launcher builds use the canonical in-app SORA artwork', as
   const builder = await readFile(new URL('../scripts/prepare-web.mjs', import.meta.url), 'utf8');
   const androidIcon = await readFile(new URL('../scripts/install-android-icon.mjs', import.meta.url), 'utf8');
   const manifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'));
-  assert.match(builder, /assets\\/sora\\/sora-normal\\.png/);
-  assert.match(builder, /sora-icon\\.webp/);
-  assert.match(androidIcon, /assets\\/sora\\/sora-normal\\.png/);
+  assert.ok(builder.includes('assets/sora/sora-normal.png'));
+  assert.ok(builder.includes('sora-icon.webp'));
+  assert.ok(androidIcon.includes('assets/sora/sora-normal.png'));
   assert.equal(manifest.icons[0].src, 'sora-icon.webp');
 });
