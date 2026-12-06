@@ -242,6 +242,16 @@ CI can validate JavaScript behavior and APK assembly. It cannot prove microphone
 
 ## 9. Current implementation status
 
-This document is a **roadmap, not a claim that SORA 2.0 features have been implemented**. The current stabilization branch contains the existing local study companion and Android build pipeline. It does not yet contain a generative-AI backend, AI chat, speech recognition, or adaptive personality engine. Those are future phases in the order above.
+This document remains the full product roadmap. The `sora-2.0-foundation` branch now implements an initial slice of Phase 0 and Phase 1:
 
-**First implementation milestone:** Phase 0 regression/data-safety baseline, followed by Phase 1 chat foundation. This sequence reduces the risk of breaking the working app while introducing the most important new capability.
+- Added a dedicated persistent Chat screen with conversation history, new conversation, export and clear controls.
+- Added tutor, Socratic, homework, exam and challenge mode selection.
+- Added an adaptive personality preference panel for warmth, teasing, competitiveness and energy.
+- Added device/browser speech synthesis, speech recognition when available, auto-speak and stop-speaking controls. Recognition is capability-detected; typed chat remains available if unsupported.
+- Added local JSON backup/restore for existing study progress, rival progress, chats and companion settings.
+- Added a Cloudflare Worker gateway using an OpenAI-compatible provider interface. Provider secrets stay server-side and are never bundled in the app.
+- Added gateway deployment instructions, chat assets to the web build/offline cache, and automated smoke tests for the chat and gateway.
+
+**Still required before calling SORA 2.0 complete:** deploy and configure the AI gateway with a provider account/key; configure production rate limits and authentication; verify speech recognition and voice quality on the target Android phone; add native Android speech integration if the WebView does not expose recognition; then implement the document/study-library, spaced-repetition, adaptive rival and analytics phases. The gateway is an integration scaffold until deployed and configured. The app does not currently ship a provider credential or deliver live generative AI out of the box.
+
+All existing XP, levels, quests, streaks, achievements, rival duels, wagers, flashcards, Pomodoro, themes and artwork remain in the existing app code. CI and real-device validation must pass before release.
