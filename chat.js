@@ -161,6 +161,11 @@
       const backup = JSON.parse(await file.text());
       if (backup.app !== 'SORA' || backup.version !== 1 || !backup.data || typeof backup.data !== 'object') throw new Error('This is not a supported SORA backup.');
       const allowed = ['sora_v14','sora_rival_v14',CHAT_KEY,PREF_KEY,CONFIG_KEY];
+      if (backup.data.sora_v14 !== undefined && (!backup.data.sora_v14 || typeof backup.data.sora_v14 !== 'object' || Array.isArray(backup.data.sora_v14))) throw new Error('Study progress data is invalid.');
+      if (backup.data.sora_rival_v14 !== undefined && (!backup.data.sora_rival_v14 || typeof backup.data.sora_rival_v14 !== 'object' || Array.isArray(backup.data.sora_rival_v14))) throw new Error('Rival progress data is invalid.');
+      if (backup.data[CHAT_KEY] !== undefined && !Array.isArray(backup.data[CHAT_KEY])) throw new Error('Chat history data is invalid.');
+      if (backup.data[PREF_KEY] !== undefined && (!backup.data[PREF_KEY] || typeof backup.data[PREF_KEY] !== 'object' || Array.isArray(backup.data[PREF_KEY]))) throw new Error('Personality settings data is invalid.');
+      if (backup.data[CONFIG_KEY] !== undefined && (!backup.data[CONFIG_KEY] || typeof backup.data[CONFIG_KEY] !== 'object' || (backup.data[CONFIG_KEY].endpoint && !/^https:\/\//i.test(backup.data[CONFIG_KEY].endpoint)))) throw new Error('AI endpoint setting is invalid.');
       if (!confirm('Restore this SORA backup? Matching local study progress, rival progress, chats and settings will be replaced.')) return;
       for (const key of allowed) if (Object.prototype.hasOwnProperty.call(backup.data,key)) localStorage.setItem(key,JSON.stringify(backup.data[key]));
       toast('Backup restored. Reloading SORA…'); setTimeout(()=>location.reload(),700);
