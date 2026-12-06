@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 
 const root = process.cwd();
 const manifestPath = resolve(root, 'android/app/src/main/AndroidManifest.xml');
-const sourceIcon = resolve(root, 'sora-icon.webp');
+const sourceIcon = resolve(root, 'assets/sora/sora-normal.png');
 const iconDir = resolve(root, 'android/app/src/main/res/mipmap-nodpi');
 const iconPath = resolve(iconDir, 'sora_launcher.webp');
 await mkdir(iconDir, { recursive: true });
