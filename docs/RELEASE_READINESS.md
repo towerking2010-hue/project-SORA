@@ -6,9 +6,9 @@ Last reviewed: 2026-12-06
 
 - The owner has confirmed that the current SORA app works in their use.
 - Branch: `sora-companion-upgrade`; pull request: [#3](https://github.com/towerking2010-hue/project-SORA/pull/3).
-- Latest implementation commit at review time: `536015c4de6a9fc37b76bfefcd0a4c5b5ffdc61f`.
+- Latest release-preparation commit: `b0cd239108f0948cd6e938dad0f5dd6dcf4071c9`.
 - GitHub Actions run [#217](https://github.com/towerking2010-hue/project-SORA/actions/runs/47642714722), attempt 2, completed successfully. The run passed the automated tests, web build, Capacitor Android generation/sync and Android debug APK build.
-- The generated APK is a **debug APK**, not a signed production release.
+- The regular CI pipeline produces a **debug APK**, not a signed production release. A separate manual signed-release workflow now builds APK and AAB after the four Android signing secrets are configured; it has not yet been run because no keystore has been supplied.
 - The canonical approved `sora-icon.webp` remains the single source for the app icon and in-app portrait.
 
 ## What is usable now
@@ -27,7 +27,7 @@ These are intentionally not marked complete just because the debug build works.
 2. **Public-service protection:** add authenticated user sessions and per-user quotas before opening the gateway to broad public use. The current IP-based Cloudflare limiter is approximate abuse protection, not authentication or a strict global quota.
 3. **Visual/voice acceptance:** the approved artwork is consistent, but a matching multi-expression animation set has not been delivered. Voice input/output depends on the Android WebView and installed speech services and needs target-device acceptance testing.
 4. **Android acceptance:** test installation/upgrade, app relaunch, offline behavior, backup/restore, notifications (including app closed and battery optimization), microphone/speech, and Planner/Action Center on the intended Android devices.
-5. **Release signing:** create and securely retain an Android upload/release keystore. Configure signing in the Android build environment using GitHub Actions secrets or a secure local environment. Do not commit keystore files or passwords. Build and verify a signed release APK/AAB, then retain the signing key securely for all future updates.
+5. **Release signing:** follow [ANDROID_RELEASE_SIGNING.md](ANDROID_RELEASE_SIGNING.md) to create and securely retain an Android upload/release keystore and configure the four GitHub Actions secrets. The manual signed-release workflow is now in place, but a signed APK/AAB has not been built or verified yet. Do not commit keystore files or passwords.
 6. **Distribution checks:** confirm package ID, version/versionCode, app name, privacy policy and data disclosures, store listing assets, target SDK requirements and Play Console checks before publishing.
 
 ## Safe release workflow
