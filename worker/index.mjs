@@ -7,7 +7,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache
 function json(body, status=200, extra={}) { return new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extra } }); }
 function cors(origin, env) {
   const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(x=>x.trim()).filter(Boolean);
-  const ok = origin && (allowed.includes(origin) || origin === 'capacitor://localhost' || origin === 'http://localhost');
+  const ok = origin && (allowed.includes(origin) || origin === 'capacitor://localhost' || origin === 'https://localhost' || origin === 'http://localhost');
   return ok ? { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } : {};
 }
 function validMessages(messages) {
