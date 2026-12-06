@@ -38,6 +38,7 @@
       if (permission?.display !== 'granted') return false;
       const id = notificationIdFor(task);
       await plugin.schedule({ notifications:[{ id, title:'SORA reminder', body:task.title, schedule:{ at:new Date(task.dueAt) }, autoCancel:true }] });
+      if (task.completedAt) { try { await plugin.cancel({ notifications:[{id}] }); } catch {} return false; }
       task.notificationId = id;
       task.notificationScheduledAt = now();
       save();
