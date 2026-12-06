@@ -16,7 +16,9 @@ The SORA app does not contain a provider key. Deploy the gateway separately and 
 
 ## Protect the public endpoint
 
-CORS is a browser-origin control, not authentication. Before public release, configure Cloudflare rate limiting/WAF rules for `POST /api/chat`, set usage limits at the AI provider, and monitor costs. Do not add the provider secret to the app, a public config file, or GitHub Actions artifacts. For a public multi-user service, add an authenticated identity/session layer and per-user quotas before enabling broad distribution.
+CORS is a browser-origin control, not authentication. The Worker now requires its configured `CHAT_LIMITER` binding in production and applies an approximate limit of 20 requests per minute per Cloudflare client IP. It also rejects request bodies larger than 64 KiB. Cloudflare's built-in Rate Limiting API is approximate and counters are local to a Cloudflare location; it is an abuse/cost guard, not a strict global quota or user identity system. Shared mobile carrier IPs may also group multiple users. See [Cloudflare Rate Limiting documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
+
+Before broad public release, add an authenticated identity/session layer and per-user quotas, configure provider-side usage limits, and monitor costs. Do not add the provider secret to the app, a public config file, or GitHub Actions artifacts.
 
 ## Voice
 
