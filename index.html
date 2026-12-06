@@ -180,6 +180,8 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
 <label for="sora-ai-endpoint">Secure SORA AI gateway URL</label><input id="sora-ai-endpoint" type="url" inputmode="url" placeholder="https://your-sora-gateway.workers.dev" autocomplete="url"><button id="sora-ai-save" class="secondary small" type="button" style="margin-top:8px">Save endpoint</button>
 <p style="font-size:11px;color:var(--muted);line-height:1.5">The AI provider key belongs on the server, never in this app. Without a configured endpoint, SORA keeps your message and offers offline study tools instead of pretending to be live AI.</p>
 <label><input id="sora-auto-speak" type="checkbox" style="width:auto;vertical-align:middle"> Automatically speak AI replies</label>
+<label for="sora-voice-choice">Device voice</label><select id="sora-voice-choice"><option value="">Automatic natural voice</option></select>
+<label for="sora-voice-rate">Speaking speed</label><input id="sora-voice-rate" type="range" min="0.8" max="1.2" step="0.1" value="1">
 <label for="sora-pref-warmth">Warmth <span id="sora-pref-warmth-value" class="chat-setting-value">3</span></label><input id="sora-pref-warmth" type="range" min="1" max="5" value="3">
 <label for="sora-pref-teasing">Playful teasing <span id="sora-pref-teasing-value" class="chat-setting-value">2</span></label><input id="sora-pref-teasing" type="range" min="1" max="5" value="2">
 <label for="sora-pref-competitive">Competitive energy <span id="sora-pref-competitive-value" class="chat-setting-value">3</span></label><input id="sora-pref-competitive" type="range" min="1" max="5" value="3">
