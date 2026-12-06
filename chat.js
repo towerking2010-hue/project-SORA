@@ -113,19 +113,46 @@
     sending = true; render();
     const mode = $('sora-chat-mode')?.value || 'chat';
     const actionContext = window.SORAActions?.getContext?.() || 'No local task data is available.';
-    const payload = {
-      mode, personality: prefs,
-      messages: [{ role: 'system', content: systemInstruction(mode) + ' Local action policy: you may describe available local commands, but never claim to have performed an action unless the app confirms it. Supported local actions include starting/pausing/resetting the focus timer, adding/listing/completing tasks, setting in-app reminders, creating flashcards, saving notes, viewing progress and making a simple study plan. Current local task context: ' + actionContext }, ...convo.messages.slice(-20).map(m => ({ role: m.role, content: m.content }))]
-    };
-    try {
-      const url = config.endpoint.replace(/\/+$/, '') + '/api/chat';
-      const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined });
+    const messages = [
+      { role: 'system', content: systemInstruction(mode) + ' You have a small set of local SORA tools. Use them when the user asks you to perform a supported action. Never claim success unless a tool result confirms it. Ask a clarifying question when essential details are missing. Do not call tools for actions outside the approved list. Current local task context: ' + actionContext },
+      ...convo.messages.slice(-20).map(m => ({ role: m.role, content: m.content }))
+    ];
+    const url = config.endpoint.replace(/\/+$/, '') + '/api/chat';
+    const requestGateway = async messageList => {
+      const response = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mode,personality:prefs,messages:messageList}), signal:AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'AI service returned HTTP '+response.status);
+      return data;
+    };
+    try {
+      let data = await requestGateway(messages);
+      const toolCalls = Array.isArray(data.toolCalls) ? data.toolCalls.slice(0,5) : [];
+      const actionReceipts = [];
+      if (toolCalls.length) {
+        const providerCalls = toolCalls.map(call => ({
+          id:String(call.id || ''), type:'function',
+          function:{name:String(call.name || ''),arguments:typeof call.arguments === 'string' ? call.arguments : JSON.stringify(call.arguments || {})}
+        }));
+        messages.push({role:'assistant',content:data.reply || null,tool_calls:providerCalls});
+        for (const call of toolCalls) {
+          let args = {};
+          let result;
+          try {
+            args = JSON.parse(typeof call.arguments === 'string' ? call.arguments : JSON.stringify(call.arguments || {}));
+            result = window.SORAActions?.executeTool?.(call.name,args) || {ok:false,error:'This SORA action is unavailable in the current app build.'};
+          } catch (error) {
+            result = {ok:false,error:error.message || 'The action arguments were invalid.'};
+          }
+          actionReceipts.push({name:call.name,result});
+          messages.push({role:'tool',tool_call_id:String(call.id || ''),content:JSON.stringify(result)});
+        }
+        data = await requestGateway(messages);
+        if (Array.isArray(data.toolCalls) && data.toolCalls.length) throw new Error('SORA stopped an unfinished action chain for safety. Please split the request into smaller steps.');
+      }
       const answer = String(data.reply || '').trim();
-      if (!answer) throw new Error('The AI service returned an empty reply.');
-      convo.messages.push({ role: 'assistant', content: answer, at: Date.now() });
-      persist(); render(); showBubble(answer.slice(0, 180), 'happy');
+      if (!answer) throw new Error('The AI service returned no final reply.');
+      convo.messages.push({ role: 'assistant', content: answer, at: Date.now(), actionReceipts });
+      persist(); render(); showBubble(answer.slice(0, 180), actionReceipts.length ? 'proud' : 'happy');
       if (prefs.autoSpeak) speak(answer);
     } catch (error) {
       convo.messages.push({ role: 'assistant', content: 'I couldn’t reach my AI service: '+(error.message || 'network error')+'. Your message is saved. Check your connection and endpoint, then try again.', at: Date.now(), error: true });
