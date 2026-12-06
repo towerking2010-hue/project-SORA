@@ -10,7 +10,7 @@ The SORA app does not contain a provider key. Deploy the gateway separately and 
    - `AI_BASE_URL`: HTTPS OpenAI-compatible API base, for example the provider's `/v1` base URL.
    - `AI_MODEL`: model identifier supported by that provider.
 4. Add the secret: `npx wrangler secret put AI_API_KEY`.
-5. Set `ALLOWED_ORIGINS` in `wrangler.toml` to the exact HTTPS web app origin(s), comma-separated. Capacitor's `capacitor://localhost` is allowed for the Android app.
+5. Set `ALLOWED_ORIGINS` in `wrangler.toml` to the exact HTTPS web app origin(s), comma-separated. Capacitor local origins `https://localhost` (the current app scheme), `capacitor://localhost` and `http://localhost` are allowed for the Android app.
 6. Deploy with `npx wrangler deploy`.
 7. In SORA, open Chat → AI & Voice settings, enter the Worker origin (for example `https://your-worker.workers.dev`) and save.
 
