@@ -102,7 +102,12 @@
     let match;
     if (/^(?:please )?(?:start|begin|resume)(?: my)? (?:the )?(?:pomodoro|focus timer|timer)(?:\s+for\s+(\d{1,3})\s*(?:m|min|minutes?))?\.?$/i.test(input)) {
       match = input.match(/\bfor\s+(\d{1,3})\s*(?:m|min|minutes?)\b/i);
-      if (match && typeof window.setPomodoro === 'function') window.setPomodoro(Number(match[1]));
+      if (match && typeof window.setPomodoro === 'function') {
+        let app = {};
+        try { app = JSON.parse(localStorage.getItem('sora_v14') || '{}'); } catch {}
+        if (Number(app.currentBet) > 0) return 'You have an active XP wager. Finish that focus session before changing its duration; I left the timer untouched.';
+        window.setPomodoro(Number(match[1]));
+      }
       window.startPomodoro?.(); window.showPage?.('home');
       return 'Focus timer started. I will keep you on track. No sneaky distractions!';
     }
@@ -110,8 +115,10 @@
       window.pausePomodoro?.(); return 'Timer paused. Take a breath; we can continue when you are ready.';
     }
     if (/^(?:please )?reset(?: my)? (?:the )?(?:pomodoro|focus timer|timer)\.?$/i.test(input)) {
-      if (typeof window.resetPomodoro === 'function' && confirm('Reset the focus timer? An active XP wager may be forfeited.')) window.resetPomodoro();
-      return 'I opened the timer reset confirmation. Check the Home timer.';
+      if (typeof window.resetPomodoro !== 'function') return 'The timer controls are not available right now.';
+      if (!confirm('Reset the focus timer? An active XP wager may be forfeited.')) return 'Okay, I left the timer unchanged.';
+      window.resetPomodoro();
+      return 'Timer reset. Ready for a fresh session?';
     }
     match = input.match(/^(?:please )?(?:add|create) (?:a )?task\s*[:\-]?\s*(.+)$/i);
     if (match) { const task = addTask(match[1]); return task ? 'Added to your task list: ' + task.title : 'I could not save that task. Try a shorter title.'; }
