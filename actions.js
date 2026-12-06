@@ -24,6 +24,31 @@
     if (typeof window.showBubble === 'function') window.showBubble(message, 'happy');
     else if ($('planner-status')) $('planner-status').textContent = message;
   }
+  function nativeNotifications() { return window.Capacitor?.Plugins?.LocalNotifications || null; }
+  function notificationIdFor(task) {
+    let hash = 2166136261;
+    for (const ch of String(task.id)) { hash ^= ch.charCodeAt(0); hash = Math.imul(hash,16777619); }
+    return (hash >>> 0) % 2147483646 + 1;
+  }
+  async function scheduleNativeReminder(task) {
+    const plugin = nativeNotifications();
+    if (!plugin || !task?.dueAt || task.completedAt || task.notificationScheduledAt) return false;
+    try {
+      const permission = await plugin.checkPermissions();
+      if (permission?.display !== 'granted') return false;
+      const id = notificationIdFor(task);
+      await plugin.schedule({ notifications:[{ id, title:'SORA reminder', body:task.title, schedule:{ at:new Date(task.dueAt) }, autoCancel:true }] });
+      task.notificationId = id;
+      task.notificationScheduledAt = now();
+      save();
+      return true;
+    } catch (error) { console.warn('Native SORA reminder could not be scheduled.',error); return false; }
+  }
+  async function cancelNativeReminder(task) {
+    const plugin = nativeNotifications();
+    if (!plugin || !task?.notificationId) return;
+    try { await plugin.cancel({ notifications:[{ id:task.notificationId }] }); } catch (error) { console.warn('Could not cancel SORA reminder.',error); }
+  }
   function addTask(title, dueAt = null) {
     const safeTitle = clean(title);
     if (!safeTitle) return null;
@@ -31,6 +56,7 @@
     state.tasks.unshift(task);
     if (!save()) { state.tasks.shift(); return null; }
     render();
+    if (dueAt) scheduleNativeReminder(task);
     return task;
   }
   function completeTask(index) {
@@ -38,6 +64,7 @@
     const task = pending[index - 1];
     if (!task) return null;
     task.completedAt = now();
+    cancelNativeReminder(task);
     save(); render();
     return task;
   }
@@ -51,7 +78,7 @@
       list.innerHTML = state.tasks.map(t => '<article class="planner-task'+(t.completedAt?' is-done':'')+'"><div><b>'+escapeHTML(t.title)+'</b><small>'+(t.completedAt?'Completed':t.dueAt?'Reminder '+new Date(t.dueAt).toLocaleString():'No reminder set')+'</small></div>'+(t.completedAt?'':'<button class="secondary small" data-task-done="'+escapeHTML(t.id)+'" type="button">Done</button>')+'</article>').join('') || '<p class="planner-empty">Nothing on your list yet. Ask SORA to add your first task.</p>';
       list.querySelectorAll('[data-task-done]').forEach(button => button.addEventListener('click', () => {
         const task = state.tasks.find(t => t.id === button.dataset.taskDone && !t.completedAt);
-        if (task) { task.completedAt = now(); save(); render(); notify('Task completed. Nice work!'); }
+        if (task) { task.completedAt = now(); cancelNativeReminder(task); save(); render(); notify('Task completed. Nice work!'); }
       }));
     }
   }
@@ -195,7 +222,7 @@
     }
   }
   async function checkReminders() {
-    const due = state.tasks.filter(t => t.dueAt && !t.completedAt && !t.remindedAt && t.dueAt <= now());
+    const due = state.tasks.filter(t => t.dueAt && !t.completedAt && !t.remindedAt && !t.notificationScheduledAt && t.dueAt <= now());
     for (const task of due) {
       task.remindedAt = now();
       const title = 'SORA reminder';
@@ -211,8 +238,20 @@
     if (due.length) save();
   }
   async function requestNotifications() {
-    if (!('Notification' in window)) { notify('This app runtime does not support notification permission. In-app reminders will still work while SORA is open.'); return; }
-    try { const permission = await Notification.requestPermission(); notify(permission === 'granted' ? 'Notifications enabled where this device supports them.' : 'Notifications were not enabled. In-app reminders remain available.'); }
+    const plugin = nativeNotifications();
+    if (plugin) {
+      try {
+        let permission = await plugin.checkPermissions();
+        if (permission?.display !== 'granted') permission = await plugin.requestPermissions();
+        if (permission?.display !== 'granted') { notify('Notifications were not enabled. In-app reminders remain available.'); return; }
+        let scheduled = 0;
+        for (const task of state.tasks.filter(t => t.dueAt && !t.completedAt && !t.notificationScheduledAt && t.dueAt > now())) if (await scheduleNativeReminder(task)) scheduled++;
+        notify('Device notifications enabled. '+scheduled+' upcoming reminder(s) scheduled.');
+        return;
+      } catch (error) { console.warn('Native notification permission unavailable.',error); notify('Could not enable device notifications. In-app reminders remain available.'); return; }
+    }
+    if (!('Notification' in window)) { notify('This app runtime does not support device notifications. In-app reminders still work while SORA is open.'); return; }
+    try { const permission = await Notification.requestPermission(); notify(permission === 'granted' ? 'Browser notifications enabled. For reminders after the app closes, install the Android app with native notifications.' : 'Notifications were not enabled. In-app reminders remain available.'); }
     catch { notify('Could not request notification permission on this device.'); }
   }
   function bind() {
@@ -223,6 +262,6 @@
     $('planner-task-input')?.addEventListener('keydown', event => { if (event.key === 'Enter') $('planner-add-task')?.click(); });
     $('planner-notifications')?.addEventListener('click', requestNotifications);
   }
-  window.SORAActions = { handleCommand, executeTool, addTask, completeTask, render, taskSummary, getContext: () => taskSummary() };
+  window.SORAActions = { handleCommand, executeTool, addTask, completeTask, render, taskSummary, getContext: () => taskSummary(), requestNotifications };
   document.addEventListener('DOMContentLoaded', () => { bind(); render(); checkReminders(); setInterval(checkReminders, 30000); });
 })();
