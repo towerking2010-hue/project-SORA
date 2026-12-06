@@ -10,6 +10,7 @@
   const $ = id => document.getElementById(id);
   let conversations = loadJSON(CHAT_KEY, []);
   let prefs = { ...DEFAULT_PREFS, ...loadJSON(PREF_KEY, {}) };
+  prefs.memory = typeof prefs.memory === 'string' ? prefs.memory.slice(0,2000) : '';
   let config = { endpoint: '', ...loadJSON(CONFIG_KEY, {}) };
   let activeId = conversations[0]?.id || makeId();
   let recognition = null;
