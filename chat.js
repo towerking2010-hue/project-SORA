@@ -147,6 +147,25 @@
     if (!confirm('Delete all SORA chat conversations from this device? This does not delete study progress.')) return;
     conversations = []; activeId = makeId(); persist(); render(); toast('Chat history cleared.');
   }
+  function exportBackup() {
+    const keys = ['sora_v14','sora_rival_v14',CHAT_KEY,PREF_KEY,CONFIG_KEY];
+    const data = {};
+    for (const key of keys) { try { const raw = localStorage.getItem(key); if (raw !== null) data[key] = JSON.parse(raw); } catch {} }
+    const blob = new Blob([JSON.stringify({ app:'SORA', version:1, exportedAt:new Date().toISOString(), data },null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sora-full-backup.json';a.click();URL.revokeObjectURL(a.href);
+    toast('SORA backup exported.');
+  }
+  async function importBackup(file) {
+    if (!file) return;
+    try {
+      const backup = JSON.parse(await file.text());
+      if (backup.app !== 'SORA' || backup.version !== 1 || !backup.data || typeof backup.data !== 'object') throw new Error('This is not a supported SORA backup.');
+      const allowed = ['sora_v14','sora_rival_v14',CHAT_KEY,PREF_KEY,CONFIG_KEY];
+      if (!confirm('Restore this SORA backup? Matching local study progress, rival progress, chats and settings will be replaced.')) return;
+      for (const key of allowed) if (Object.prototype.hasOwnProperty.call(backup.data,key)) localStorage.setItem(key,JSON.stringify(backup.data[key]));
+      toast('Backup restored. Reloading SORA…'); setTimeout(()=>location.reload(),700);
+    } catch (error) { toast(error.message || 'Could not restore this backup.'); }
+  }
   function exportChats() {
     const blob = new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),conversations},null,2)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sora-chat-backup.json';a.click();URL.revokeObjectURL(a.href);
@@ -158,7 +177,7 @@
     $('sora-ai-save')?.addEventListener('click', saveEndpoint);
     $('sora-chat-new')?.addEventListener('click', newChat);
     $('sora-chat-clear')?.addEventListener('click', clearChats);
-    $('sora-chat-export')?.addEventListener('click', exportChats);
+    $('sora-chat-export')?.addEventListener('click', exportChats);\n    $('sora-backup-export')?.addEventListener('click', exportBackup);\n    $('sora-backup-import')?.addEventListener('change', e => importBackup(e.target.files?.[0]));
     $('sora-auto-speak')?.addEventListener('change', e => updatePref('autoSpeak',e.target.checked));
     ['warmth','teasing','competitive','energy'].forEach(k => $('sora-pref-'+k)?.addEventListener('input',e=>updatePref(k,e.target.value)));
     $('sora-chat-stop-speech')?.addEventListener('click',()=>{if('speechSynthesis'in window)speechSynthesis.cancel();});
