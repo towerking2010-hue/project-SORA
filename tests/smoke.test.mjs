@@ -102,10 +102,10 @@ test('native Android reminders and user-controlled companion memory are configur
   const actions = await read('actions.js');
   const chat = await read('chat.js');
   const html = await read('index.html');
-  assert.match(pkg.dependencies['@capacitor/local-notifications'], /^\\^6\\./);
-  assert.match(actions, /Capacitor\\?\\.Plugins\\?\\.LocalNotifications/);
-  assert.match(actions, /plugin\\.schedule/);
-  assert.match(actions, /plugin\\.cancel/);
+  assert.match(pkg.dependencies['@capacitor/local-notifications'], /^\^6\./);
+  assert.match(actions, /Capacitor\?\.Plugins\?\.LocalNotifications/);
+  assert.match(actions, /plugin\.schedule/);
+  assert.match(actions, /plugin\.cancel/);
   assert.match(chat, /User-provided memory/);
   assert.match(html, /this note is included in chat requests/i);
 });
