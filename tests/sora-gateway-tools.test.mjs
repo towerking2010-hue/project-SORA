@@ -60,3 +60,32 @@ test('SORA gateway accepts tool result messages but rejects unapproved tool name
     globalThis.fetch = originalFetch;
   }
 });
+
+test('SORA gateway rejects over-limit clients before calling the provider', async () => {
+  const originalFetch = globalThis.fetch;
+  let providerCalled = false;
+  globalThis.fetch = async () => { providerCalled = true; return new Response('{}',{status:200}); };
+  try {
+    const response = await gateway.fetch(new Request('https://sora.test/api/chat',{
+      method:'POST',headers:{'Content-Type':'application/json','CF-Connecting-IP':'203.0.113.9'},
+      body:JSON.stringify({messages:[{role:'user',content:'hello'}]})
+    }),{AI_API_KEY:'secret',AI_BASE_URL:'https://provider.test/v1',AI_MODEL:'test',CHAT_LIMITER:{limit:async ({key})=>({success:key!=='203.0.113.9'})},REQUIRE_RATE_LIMIT:'true'});
+    assert.equal(response.status,429);
+    assert.equal(providerCalled,false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('production gateway fails closed when its required limiter binding is missing', async () => {
+  const response = await gateway.fetch(new Request('https://sora.test/api/chat',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'hello'}]})
+  }),{AI_API_KEY:'secret',AI_BASE_URL:'https://provider.test/v1',AI_MODEL:'test',REQUIRE_RATE_LIMIT:'true'});
+  assert.equal(response.status,503);
+});
+
+test('SORA gateway rejects oversized payloads before parsing or provider access', async () => {
+  const huge = 'x'.repeat(66000);
+  const response = await gateway.fetch(new Request('https://sora.test/api/chat',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:'{"messages":[{"role":"user","content":"'+huge+'"}]}'
+  }),{AI_API_KEY:'secret',AI_BASE_URL:'https://provider.test/v1',AI_MODEL:'test'});
+  assert.equal(response.status,413);
+});
