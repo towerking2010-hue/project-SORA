@@ -84,13 +84,13 @@ test('AI tool dispatcher executes only approved local tools', () => {
   assert.equal(h.api.executeTool('complete_task',{task_number:1}).ok,true);
 });
 
-test('web and Android launcher builds use the canonical in-app SORA artwork', async () => {
+test('web and Android launcher builds preserve the owner's approved canonical SORA artwork', async () => {
   const builder = await readFile(new URL('../scripts/prepare-web.mjs', import.meta.url), 'utf8');
   const androidIcon = await readFile(new URL('../scripts/install-android-icon.mjs', import.meta.url), 'utf8');
   const manifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'));
-  assert.ok(builder.includes('assets/sora/sora-normal.png'));
   assert.ok(builder.includes('sora-icon.webp'));
-  assert.ok(androidIcon.includes('assets/sora/sora-normal.png'));
+  assert.ok(!builder.includes("cp(resolve(root, 'assets/sora/sora-normal.png'), resolve(out, 'sora-icon.webp'))"));
+  assert.ok(androidIcon.includes("const sourceIcon = resolve(root, 'sora-icon.webp')"));
   assert.equal(manifest.icons[0].src, 'sora-icon.webp');
 });
 
