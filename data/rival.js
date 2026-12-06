@@ -1,52 +1,13 @@
-// SORA v1.4 RIVAL ENGINE
-const RIVAL_TAUNTS = {
-  win: ["Tch... fine. You win THIS time. Rematch tomorrow.","Don't get cocky. I let you win. ...Maybe.","Okay okay, you're good. I hate that you're good."],
-  lose: ["Too easy. I didn't even try.","Hah! I'm winning. Catch up, slowpoke.","Is that all you got? My code studies harder than you."],
-  comeback: ["Oh, look who finally showed up. Thought you quit.","Last time you said you'd study and didn't. Are we doing that again?","You okay? ...Don't make me worry."],
-  streak: ["Even I got that one right... and I'm code.","3 wrong? Focus! I'm watching you.","Hey hey hey. Wake up. Rival's winning."]
-};
-let rivalState = JSON.parse(localStorage.getItem('sora_rival_v14') || '{"soraXP":0,"wins":0,"losses":0,"duel":null,"lastSeen":null}');
-function saveRival(){ localStorage.setItem('sora_rival_v14', JSON.stringify(rivalState)); }
-function updateRivalBar(){
-  const youXP = window.userXP || 0;
-  const soraXP = rivalState.soraXP;
-  const el1=document.getElementById('you-xp'); if(el1) el1.textContent=youXP+' XP';
-  const el2=document.getElementById('sora-xp'); if(el2) el2.textContent=soraXP+' XP';
-  const bar=document.getElementById('rival-progress'); if(bar) bar.style.width=(youXP/(youXP+soraXP||1)*100)+'%';
-  const d=document.getElementById('duel-status'); if(d && rivalState.duel) d.textContent=`⚔️ Duel: YOU ${rivalState.duel.you} - ${rivalState.duel.sora} SORA | First to 3 wins!`;
-}
-function rivalGain(amount){ rivalState.soraXP+=amount; saveRival(); updateRivalBar(); }
-function startDuel(){
-  rivalState.duel={you:0,sora:0,date:new Date().toDateString()};
-  saveRival(); updateRivalBar();
-  showBubble("Today's Duel: First to 3 Pomodoros wins. Loser does 10 flashcards. You in?",'angry');
-  setTimeout(()=>{ if(rivalState.duel){ rivalState.duel.sora++; rivalGain(10); showBubble("I just finished one. Your turn, slowpoke.",'proud'); } }, 60000);
-}
-function onPomodoroComplete(){
-  if(rivalState.duel){ rivalState.duel.you++; saveRival(); }
-  if(typeof currentBet!=='undefined' && currentBet>0){
-    addXP(20); showBubble('DOUBLE XP! See? Betting on yourself works.','happy'); currentBet=0;
-  } else if(rivalState.duel && rivalState.duel.you>=3){
-    rivalState.wins++; rivalState.duel=null; saveRival();
-    showBubble(RIVAL_TAUNTS.win[Math.floor(Math.random()*RIVAL_TAUNTS.win.length)],'sleepy');
-    if(typeof checkAch==='function'){ if(!state.ach.includes('rival')){ state.ach.push('rival'); } }
-  } else if(rivalState.duel){
-    showBubble('Pomodoro done! +20 XP. Duel score: YOU '+rivalState.duel.you+' - '+rivalState.duel.sora+' SORA','happy');
-  } else {
-    showBubble('Pomodoro done! +20 XP. You actually focused?!','happy');
-  }
-  updateRivalBar();
-}
-function onCardWrong(){
-  rivalGain(10);
-  showBubble(RIVAL_TAUNTS.streak[Math.floor(Math.random()*RIVAL_TAUNTS.streak.length)],'angry');
-  updateRivalBar();
-}
-function onAppOpen(){
-  const today=new Date().toDateString();
-  if(rivalState.lastSeen && rivalState.lastSeen!==today){
-    const diff=Math.floor((new Date()-new Date(rivalState.lastSeen))/86400000);
-    if(diff>=2) showBubble(RIVAL_TAUNTS.comeback[0],'sleepy');
-  }
-  rivalState.lastSeen=today; saveRival(); updateRivalBar();
-}
+/* SORA rival engine — fair and persistent daily duels */
+'use strict';
+const RIVAL_TAUNTS={win:["Tch... fine. You win THIS time. Rematch tomorrow.","Don't get cocky. I let you win. ...Maybe.","Okay, okay, you're good. I hate that you're good."],lose:["Too easy. I didn't even try.","Hah! I'm winning. Catch up, slowpoke.","Is that all you got? My code studies harder than you."],comeback:["Oh, look who finally showed up. Thought you quit.","Last time you said you'd study and didn't. Are we doing that again?","You okay? ...Don't make me worry."],streak:["Even I got that one right... and I'm code.","Three wrong? Focus! I'm watching you.","Hey, wake up. Your rival is catching up."]};
+function readRivalState(){const d={soraXP:0,wins:0,losses:0,duel:null,lastSeen:null};try{return {...d,...JSON.parse(localStorage.getItem('sora_rival_v14')||'{}')};}catch(e){return d;}}
+let rivalState=readRivalState();
+function saveRival(){try{localStorage.setItem('sora_rival_v14',JSON.stringify(rivalState));}catch(e){console.warn('Could not save rival progress.',e);}}
+function updateRivalBar(){const youXP=Number(window.userXP)||0,soraXP=Number(rivalState.soraXP)||0;const a=document.getElementById('you-xp'),b=document.getElementById('sora-xp');if(a)a.textContent=youXP+' XP';if(b)b.textContent=soraXP+' XP';const bar=document.getElementById('rival-progress');if(bar)bar.style.width=Math.max(0,Math.min(100,youXP+soraXP?youXP/(youXP+soraXP)*100:50))+'%';const status=document.getElementById('duel-status');if(status){if(rivalState.duel&&!rivalState.duel.finished)status.textContent='⚔️ Duel: YOU '+rivalState.duel.you+' - '+rivalState.duel.sora+' SORA | First to 3 wins!';else if(rivalState.duel?.finished)status.textContent=rivalState.duel.result==='you'?'🏆 You won today’s duel!':'😤 SORA won today’s duel!';else status.textContent='No duel today. Start one 👇';}const start=document.querySelector('#rival-box button[onclick="startDuel()"]');if(start)start.disabled=Boolean(rivalState.duel&&!rivalState.duel.finished);}
+function rivalGain(n){rivalState.soraXP+=Math.max(0,Number(n)||0);saveRival();updateRivalBar();}
+function finishDuel(winner){if(!rivalState.duel||rivalState.duel.finished)return;rivalState.duel.finished=true;rivalState.duel.result=winner;if(winner==='you'){rivalState.wins++;if(typeof state!=='undefined'&&!state.ach.includes('rival')){state.ach.push('rival');save();}showBubble(RIVAL_TAUNTS.win[Math.floor(Math.random()*RIVAL_TAUNTS.win.length)],'proud');}else{rivalState.losses++;showBubble(RIVAL_TAUNTS.lose[Math.floor(Math.random()*RIVAL_TAUNTS.lose.length)],'angry');}saveRival();updateRivalBar();if(typeof render==='function')render();}
+function startDuel(){const today=new Date().toDateString();if(rivalState.duel&&rivalState.duel.date===today){showBubble('We already battled today. No running from the result, baka!','angry');return;}rivalState.duel={you:0,sora:0,date:today,finished:false,result:null};saveRival();updateRivalBar();showBubble('Today’s Duel: First to 3 points wins. Complete Pomodoros to score; wrong flashcard answers give me a point!','angry');}
+function onPomodoroComplete(){if(!rivalState.duel||rivalState.duel.finished)return;rivalState.duel.you++;saveRival();if(rivalState.duel.you>=3)finishDuel('you');else{showBubble('Pomodoro complete! You score a duel point. Score: YOU '+rivalState.duel.you+' - '+rivalState.duel.sora+' SORA.','happy');updateRivalBar();}}
+function onCardWrong(){if(rivalState.duel&&!rivalState.duel.finished){rivalState.duel.sora++;rivalGain(10);if(rivalState.duel.sora>=3)finishDuel('sora');else showBubble('Wrong answer! I score a duel point. Try harder, baka.','angry');}else{rivalGain(10);showBubble(RIVAL_TAUNTS.streak[Math.floor(Math.random()*RIVAL_TAUNTS.streak.length)],'angry');}updateRivalBar();}
+function onAppOpen(){const today=new Date().toDateString();if(rivalState.lastSeen&&rivalState.lastSeen!==today){const gap=Math.floor((new Date(today)-new Date(rivalState.lastSeen))/86400000);if(gap>=2)showBubble(RIVAL_TAUNTS.comeback[0],'sleepy');}rivalState.lastSeen=today;saveRival();updateRivalBar();}
