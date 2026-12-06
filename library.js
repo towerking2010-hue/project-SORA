@@ -55,7 +55,8 @@
     controls.hidden=false;grades.hidden=true;$('library-show-answer').hidden=false;
     $('library-show-answer').onclick=()=>{answerShown=true;$('library-review-answer').hidden=false;$('library-show-answer').hidden=true;grades.hidden=false;};
   }
-  function deleteActiveCard(){if(!active)return;if(!confirm('Delete this review card permanently?'))return;data.cards=data.cards.filter(c=>c.id!==active.id);save();render();}\n  function gradeCard(quality){
+  function deleteActiveCard(){if(!active)return;if(!confirm('Delete this review card permanently?'))return;data.cards=data.cards.filter(c=>c.id!==active.id);save();render();}
+  function gradeCard(quality){
     if(!active||!answerShown)return;
     const c=data.cards.find(x=>x.id===active.id);if(!c)return;
     const q=Math.max(0,Math.min(5,quality+1));
@@ -71,7 +72,8 @@
   function bind(){
     $('library-save-note')?.addEventListener('click',saveNote);
     $('library-import-file')?.addEventListener('change',e=>importFile(e.target.files?.[0]));
-    $('library-add-card')?.addEventListener('click',addCard);\n    $('library-delete-review-card')?.addEventListener('click',deleteActiveCard);
+    $('library-add-card')?.addEventListener('click',addCard);
+    $('library-delete-review-card')?.addEventListener('click',deleteActiveCard);
     $('library-grade-buttons')?.querySelectorAll('[data-grade]').forEach(b=>b.addEventListener('click',()=>gradeCard(Number(b.dataset.grade))));
   }
   document.addEventListener('DOMContentLoaded',()=>{bind();render();});
