@@ -98,6 +98,11 @@ test('AI gateway validates requests and never requires a client-side provider ke
   assert.equal(invalidPayload.status, 400);
   const notFound = await gateway.fetch(new Request('https://sora.test/other', {method:'GET'}), {});
   assert.equal(notFound.status, 404);
+  const preflight = await gateway.fetch(new Request('https://sora.test/api/chat', {method:'OPTIONS',headers:{Origin:'https://localhost'}}), {});
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), 'https://localhost');
+  const blocked = await gateway.fetch(new Request('https://sora.test/api/chat', {method:'POST',headers:{Origin:'https://untrusted.test','Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Hello'}]})}), {AI_API_KEY:'test',AI_BASE_URL:'https://provider.test/v1',AI_MODEL:'test'});
+  assert.equal(blocked.status, 403);
   const client = await read('chat.js');
   assert.doesNotMatch(client, /AI_API_KEY|Bearer\s*\+/);
 });
