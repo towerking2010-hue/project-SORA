@@ -13,4 +13,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 for (const file of files) await cp(resolve(root, file), resolve(out, file));
 for (const dir of dirs) await cp(resolve(root, dir), resolve(out, dir), { recursive: true });
+// Use the exact in-app normal portrait as the PWA/header launcher artwork.
+// The source bytes are WebP despite the legacy .png filename.
+await cp(resolve(root, 'assets/sora/sora-normal.png'), resolve(out, 'sora-icon.webp'));
 console.log('SORA web build ready in ./www');
