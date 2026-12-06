@@ -74,3 +74,22 @@ test('unknown requests are not falsely reported as completed actions', () => {
   const h = createHarness();
   assert.equal(h.api.handleCommand('send an email to my teacher'), null);
 });
+
+test('AI tool dispatcher executes only approved local tools', () => {
+  const h = createHarness();
+  const added = h.api.executeTool('add_task', {title:'Prepare maths notes',remind_in_minutes:15});
+  assert.equal(added.ok,true);
+  assert.equal(added.task.title,'Prepare maths notes');
+  assert.equal(h.api.executeTool('delete_everything',{}).ok,false);
+  assert.equal(h.api.executeTool('complete_task',{task_number:1}).ok,true);
+});
+
+test('web and Android launcher builds use the canonical in-app SORA artwork', async () => {
+  const builder = await readFile(new URL('../scripts/prepare-web.mjs', import.meta.url), 'utf8');
+  const androidIcon = await readFile(new URL('../scripts/install-android-icon.mjs', import.meta.url), 'utf8');
+  const manifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'));
+  assert.match(builder, /assets\\/sora\\/sora-normal\\.png/);
+  assert.match(builder, /sora-icon\\.webp/);
+  assert.match(androidIcon, /assets\\/sora\\/sora-normal\\.png/);
+  assert.equal(manifest.icons[0].src, 'sora-icon.webp');
+});
