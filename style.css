@@ -79,3 +79,5 @@ input:focus,select:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3
 #screen-focus.hidden{display:none!important}
 @media(min-width:600px){body{padding-bottom:30px!important}.card,#rival-box{max-width:540px;margin-left:auto!important;margin-right:auto!important}#bubble{max-width:510px;margin-left:auto!important;margin-right:auto!important}.tabs{max-width:560px;left:50%;transform:translateX(-50%);border:1px solid var(--border);border-bottom:0;border-radius:18px 18px 0 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+body.subpage-mode #sora-wrap,body.subpage-mode #bubble,body.subpage-mode #rival-box{display:none!important}
