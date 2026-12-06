@@ -43,7 +43,7 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
 #chart div{flex:1;background:#ff6fae;border-radius:8px 8px 0 0;text-align:center;color:#fff;font-size:11px;padding-top:4px}
 .theme-dot{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #ddd;cursor:pointer}
 </style>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="chat.css">
 </head>
 <body>
 
@@ -167,6 +167,26 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
   </div>
 </div>
 
+
+<div id="page-chat" class="page">
+<section class="chat-shell">
+<div class="chat-top"><h2 id="sora-chat-title">SORA Chat</h2><div class="row" style="flex:0 0 auto"><button id="sora-chat-new" class="secondary small" type="button">＋ New</button><button id="sora-chat-stop-speech" class="secondary small" type="button">■</button></div></div>
+<p id="sora-ai-status" class="chat-status">Offline study tools available · connect an AI endpoint for live chat</p>
+<div id="sora-chat-messages" aria-live="polite" aria-label="SORA conversation"></div>
+<div class="chat-composer"><div class="chat-mode-row"><label for="sora-chat-mode" style="font-size:11px;color:var(--muted)">MODE</label><select id="sora-chat-mode" aria-label="Chat mode"><option value="chat">Study partner</option><option value="tutor">Tutor</option><option value="socratic">Socratic</option><option value="homework">Homework helper</option><option value="exam">Exam coach</option><option value="challenge">Challenge me</option></select></div>
+<textarea id="sora-chat-input" placeholder="Ask SORA anything about your studies…" aria-label="Message SORA"></textarea><div class="chat-actions"><button id="sora-chat-mic" class="secondary" type="button">🎙 Voice</button><button id="sora-chat-send" type="button">Send</button></div></div>
+</section>
+<details class="chat-settings"><summary>⚙ AI &amp; Voice settings · Adaptive personality · Backup</summary>
+<label for="sora-ai-endpoint">Secure SORA AI gateway URL</label><input id="sora-ai-endpoint" type="url" inputmode="url" placeholder="https://your-sora-gateway.workers.dev" autocomplete="url"><button id="sora-ai-save" class="secondary small" type="button" style="margin-top:8px">Save endpoint</button>
+<p style="font-size:11px;color:var(--muted);line-height:1.5">The AI provider key belongs on the server, never in this app. Without a configured endpoint, SORA keeps your message and offers offline study tools instead of pretending to be live AI.</p>
+<label><input id="sora-auto-speak" type="checkbox" style="width:auto;vertical-align:middle"> Automatically speak AI replies</label>
+<label for="sora-pref-warmth">Warmth <span id="sora-pref-warmth-value" class="chat-setting-value">3</span></label><input id="sora-pref-warmth" type="range" min="1" max="5" value="3">
+<label for="sora-pref-teasing">Playful teasing <span id="sora-pref-teasing-value" class="chat-setting-value">2</span></label><input id="sora-pref-teasing" type="range" min="1" max="5" value="2">
+<label for="sora-pref-competitive">Competitive energy <span id="sora-pref-competitive-value" class="chat-setting-value">3</span></label><input id="sora-pref-competitive" type="range" min="1" max="5" value="3">
+<label for="sora-pref-energy">Personality energy <span id="sora-pref-energy-value" class="chat-setting-value">2</span></label><input id="sora-pref-energy" type="range" min="1" max="5" value="2">
+<div class="row"><button id="sora-chat-export" class="secondary" type="button">Export chat</button><button id="sora-backup-export" class="secondary" type="button">Backup all data</button><button id="sora-chat-clear" class="secondary" type="button">Clear chat</button></div>
+<label for="sora-backup-import">Restore SORA backup (JSON)</label><input id="sora-backup-import" type="file" accept="application/json,.json"><p style="font-size:11px;color:var(--muted)">Restoring replaces matching local SORA records on this device. Export a backup first.</p>
+</details></div>
 <!-- ACHIEVEMENTS -->
 <div id="page-awards" class="page">
   <div class="card"><h3>🏆 Achievements</h3><div id="ach-list"></div></div>
@@ -177,11 +197,11 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
   <button class="active" onclick="showPage('home',this)"><span>🏠</span>Home</button>
   <button onclick="showPage('cards',this)"><span>🃏</span>Cards</button>
   <button onclick="showPage('awards',this)"><span>🏆</span>Awards</button>
-</nav>
+  <button onclick="showPage(\u0027chat\u0027,this)"><span>✦</span>Chat</button>\n</nav>
 
 <script src="data/quotes.js"></script>
 <script src="data/flashcards.js"></script>
 <script src="data/rival.js"></script>
-<script src="app.js"></script>
+<script src="app.js"></script>\n<script src="chat.js"></script>
 </body>
 </html>
