@@ -60,6 +60,7 @@ test('celestial theme and new icon are wired into the app', async () => {
   const css = await read('style.css');
   const manifest = JSON.parse(await read('manifest.json'));
   const installer = await read('scripts/install-android-icon.mjs');
+  const builder = await read('scripts/prepare-web.mjs');
   assert.match(app, /theme:'midnight'/);
   for (const theme of ['midnight', 'lavender', 'aurora', 'light']) {
     assert.ok(html.includes("setTheme('" + theme + "')"), theme + ' theme should be selectable');
