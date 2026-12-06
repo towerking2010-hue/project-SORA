@@ -1,6 +1,6 @@
 # SORA 2.0 — Product and Engineering Roadmap
 
-**Status:** Planning baseline  
+**Status:** In progress — foundation and local action engine implemented  
 **Target repository:** `towerking2010-hue/project-SORA`  
 **Implementation base:** `sora-stabilization`  
 **Selected direction:** Hybrid AI · Natural voice · Adaptive personality
