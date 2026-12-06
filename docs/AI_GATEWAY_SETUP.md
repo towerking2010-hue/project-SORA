@@ -21,3 +21,9 @@ CORS is a browser-origin control, not authentication. Before public release, con
 ## Voice
 
 SORA uses browser/device speech synthesis and Web Speech recognition when available. Android WebView support varies by OS image and installed speech services. Typed chat always remains available. If the device does not expose speech recognition, the microphone button reports that limitation rather than pretending to listen.
+
+## Approved SORA tool calling
+
+The Worker exposes a fixed allow-list of local companion tools to OpenAI-compatible models that support chat-completion function calling. Current tools can start or pause the focus timer, add/list/complete planner tasks, create a custom flashcard, save a Study Library note, read local progress and make a simple study plan. The app executes only these named tools through its local action dispatcher; arbitrary functions supplied by a model are rejected. The gateway returns tool-call requests to the app, the app validates and executes them, then sends the result back for SORA's final response.
+
+If a configured provider does not support function calling, the gateway retries a rejected tool-enabled request without tools so ordinary chat can still work. In that case, SORA cannot perform AI-interpreted actions; the deterministic local command patterns remain available. Timer duration changes are blocked while an XP wager is active. The tool list intentionally excludes sending messages, purchases, deleting user data, and unrestricted device/app control.
