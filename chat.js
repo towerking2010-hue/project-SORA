@@ -182,7 +182,9 @@
     $('sora-ai-save')?.addEventListener('click', saveEndpoint);
     $('sora-chat-new')?.addEventListener('click', newChat);
     $('sora-chat-clear')?.addEventListener('click', clearChats);
-    $('sora-chat-export')?.addEventListener('click', exportChats);\n    $('sora-backup-export')?.addEventListener('click', exportBackup);\n    $('sora-backup-import')?.addEventListener('change', e => importBackup(e.target.files?.[0]));
+    $('sora-chat-export')?.addEventListener('click', exportChats);
+    $('sora-backup-export')?.addEventListener('click', exportBackup);
+    $('sora-backup-import')?.addEventListener('change', e => importBackup(e.target.files?.[0]));
     $('sora-auto-speak')?.addEventListener('change', e => updatePref('autoSpeak',e.target.checked));
     ['warmth','teasing','competitive','energy'].forEach(k => $('sora-pref-'+k)?.addEventListener('input',e=>updatePref(k,e.target.value)));
     $('sora-chat-stop-speech')?.addEventListener('click',()=>{if('speechSynthesis'in window)speechSynthesis.cancel();});
