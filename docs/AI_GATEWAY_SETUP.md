@@ -20,6 +20,10 @@ CORS is a browser-origin control, not authentication. The Worker now requires it
 
 Before broad public release, add an authenticated identity/session layer and per-user quotas, configure provider-side usage limits, and monitor costs. Do not add the provider secret to the app, a public config file, or GitHub Actions artifacts.
 
+## Android reminders
+
+The Android build includes `@capacitor/local-notifications`. When the learner enables notifications, SORA schedules future task reminders with the native Android notification scheduler so they can fire while the app is closed. On Android 13+, the app requests notification permission. Delivery and timing remain subject to Android notification settings, battery restrictions, and exact-alarm policy; the app does not request unrestricted exact-alarm access. Browser/PWA builds retain the in-app reminder fallback.
+
 ## Voice
 
 SORA uses browser/device speech synthesis and Web Speech recognition when available. Android WebView support varies by OS image and installed speech services. Typed chat always remains available. If the device does not expose speech recognition, the microphone button reports that limitation rather than pretending to listen.
