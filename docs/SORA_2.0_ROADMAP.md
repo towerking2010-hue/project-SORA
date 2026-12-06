@@ -257,3 +257,15 @@ This document remains the full product roadmap. The `sora-2.0-foundation` branch
 **Still required before calling SORA 2.0 complete:** deploy and configure the AI gateway with a provider account/key; configure production rate limits and authentication; verify speech recognition and voice quality on the target Android phone; add native Android speech integration if the WebView does not expose recognition; then implement the document/study-library, spaced-repetition, adaptive rival and analytics phases. The gateway is an integration scaffold until deployed and configured. The app does not currently ship a provider credential or deliver live generative AI out of the box.
 
 All existing XP, levels, quests, streaks, achievements, rival duels, wagers, flashcards, Pomodoro, themes and artwork remain in the existing app code. CI and real-device validation must pass before release.
+
+## 5. Current companion-upgrade implementation
+
+The `sora-companion-upgrade` branch adds the first local action layer while preserving the existing foundation:
+
+- A Planner/Action Center with persistent local tasks and completion tracking.
+- SORA chat commands for starting, pausing and resetting the focus timer; adding, listing and completing tasks; setting in-app reminders; creating custom flashcards; saving Study Library notes; checking local progress; and producing a simple study plan.
+- Optional notification permission request. Reminders remain explicitly best-effort: in-app alerts work while the app is running; background Android delivery requires native local-notification integration and device testing.
+- Planner data is included in full JSON backup/restore and action assets are included in the offline web shell.
+- The existing in-app character artwork is the canonical SORA design. The launcher icon is being aligned to that artwork; all six expression assets already share the same dark-haired, brown-eyed character design.
+
+This is an initial deterministic local tool layer, not yet a general autonomous agent. The next engineering milestone is a provider-independent tool-call protocol with strict schemas, permission gates, action receipts, undo where possible, and tests for every tool. Cloud AI remains unavailable until the gateway is deployed and configured. Android background reminders, native voice, document understanding and actual device validation remain outstanding.
