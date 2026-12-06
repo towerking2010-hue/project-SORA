@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('application scripts parse without syntax errors', async () => {
-  for (const path of ['app.js', 'chat.js', 'library.js', 'data/rival.js', 'data/flashcards.js', 'data/quotes.js', 'sw.js']) {
+  for (const path of ['app.js', 'chat.js', 'library.js', 'actions.js', 'data/rival.js', 'data/flashcards.js', 'data/quotes.js', 'sw.js']) {
     new vm.Script(await read(path), { filename: path });
   }
 });
@@ -37,7 +37,7 @@ test('app references the actual data globals and includes every face', async () 
   assert.match(app, /window\.FLASHCARDS/);
   assert.match(app, /SORA_QUOTES/);
   for (const face of ['normal', 'happy', 'angry', 'sleepy', 'proud', 'shocked']) {
-    assert.match(app, new RegExp(face + ':'));
+    assert.match(app, new RegExp(face + ':\\s*\'sora-icon\\.webp\''), face + ' state must use the approved canonical SORA artwork');
   }
   assert.doesNotMatch(app, /FLASHCARD_DATA/);
 });
@@ -60,6 +60,7 @@ test('celestial theme and new icon are wired into the app', async () => {
   const css = await read('style.css');
   const manifest = JSON.parse(await read('manifest.json'));
   const installer = await read('scripts/install-android-icon.mjs');
+  const builder = await read('scripts/prepare-web.mjs');
   assert.match(app, /theme:'midnight'/);
   for (const theme of ['midnight', 'lavender', 'aurora', 'light']) {
     assert.ok(html.includes("setTheme('" + theme + "')"), theme + ' theme should be selectable');
@@ -67,6 +68,10 @@ test('celestial theme and new icon are wired into the app', async () => {
   assert.match(css, /--accent:#9b8cff/);
   assert.equal(manifest.icons[0].src, 'sora-icon.webp');
   assert.match(installer, /sora_launcher\.webp/);
+  assert.match(installer, /const sourceIcon = resolve\(root, 'sora-icon\.webp'\)/);
+  assert.match(builder, /sora-icon\.webp/);
+  assert.doesNotMatch(builder, /cp\(resolve\(root, 'assets\/sora\/sora-normal\.png'\), resolve\(out, 'sora-icon\.webp'\)\)/);
+  assert.match(html, /id="sora-img" src="sora-icon\.webp"/);
 });
 
 
@@ -74,16 +79,35 @@ test('SORA 2.0 chat screen and offline assets are wired into the build', async (
   const html = await read('index.html');
   const builder = await read('scripts/prepare-web.mjs');
   const sw = await read('sw.js');
-  for (const id of ['page-chat','sora-chat-messages','sora-chat-history','sora-chat-input','sora-chat-mode','sora-ai-endpoint','sora-backup-export','sora-backup-import']) {
+  for (const id of ['page-chat','page-planner','sora-chat-messages','sora-chat-history','sora-chat-input','sora-chat-mode','sora-ai-endpoint','sora-memory','sora-backup-export','sora-backup-import']) {
     assert.ok(html.includes(id), 'chat screen should include ' + id);
   }
   assert.ok(html.includes('chat.js'));
   assert.ok(html.includes('chat.css'));
+  assert.ok(html.includes('actions.js'));
+  assert.ok(html.includes('actions.css'));
   assert.match(builder, /chat\.js/);
   assert.match(builder, /chat\.css/);
-  assert.match(sw, /sora-shell-v5/);
+  assert.match(builder, /actions\.js/);
+  assert.match(builder, /actions\.css/);
+  assert.match(sw, /sora-shell-v7/);
   assert.match(sw, /chat\.js/);
   assert.match(sw, /chat\.css/);
+  assert.match(sw, /actions\.js/);
+  assert.match(sw, /actions\.css/);
+});
+
+test('native Android reminders and user-controlled companion memory are configured', async () => {
+  const pkg = JSON.parse(await read('package.json'));
+  const actions = await read('actions.js');
+  const chat = await read('chat.js');
+  const html = await read('index.html');
+  assert.match(pkg.dependencies['@capacitor/local-notifications'], /^\^6\./);
+  assert.match(actions, /Capacitor\?\.Plugins\?\.LocalNotifications/);
+  assert.match(actions, /plugin\.schedule/);
+  assert.match(actions, /plugin\.cancel/);
+  assert.match(chat, /User-provided memory/);
+  assert.match(html, /this note is included in chat requests/i);
 });
 
 test('AI gateway validates requests and never requires a client-side provider key', async () => {
@@ -114,8 +138,8 @@ test('study library, notes import and spaced repetition are wired into the app',
   const library = await read('library.js');
   for (const id of ['page-library','library-note-body','library-import-file','library-add-card','library-review-card','library-grade-buttons']) assert.ok(html.includes(id), 'missing library UI: '+id);
   assert.match(html,/showPage\('library',this\)/);
-  assert.match(builder,/library\.js/); assert.match(builder,/library\.css/);
-  assert.match(sw,/sora-shell-v5/); assert.match(sw,/library\.js/); assert.match(sw,/library\.css/);
+  assert.match(builder,/library\.js/); assert.match(builder,/library\.css/); assert.match(builder,/actions\.js/); assert.match(builder,/actions\.css/);
+  assert.match(sw,/sora-shell-v7/); assert.match(sw,/library\.js/); assert.match(sw,/library\.css/); assert.match(sw,/actions\.js/); assert.match(sw,/actions\.css/);
   assert.match(library,/sora_learning_v1/); assert.match(library,/function gradeCard/); assert.match(library,/function importFile/);
   assert.doesNotMatch(library,/fetch\s*\(/);
 });

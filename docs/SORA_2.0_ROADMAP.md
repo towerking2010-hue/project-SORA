@@ -1,6 +1,6 @@
 # SORA 2.0 — Product and Engineering Roadmap
 
-**Status:** Planning baseline  
+**Status:** In progress — companion foundation, local action engine, native reminder integration and gateway safeguards implemented  
 **Target repository:** `towerking2010-hue/project-SORA`  
 **Implementation base:** `sora-stabilization`  
 **Selected direction:** Hybrid AI · Natural voice · Adaptive personality
@@ -257,3 +257,17 @@ This document remains the full product roadmap. The `sora-2.0-foundation` branch
 **Still required before calling SORA 2.0 complete:** deploy and configure the AI gateway with a provider account/key; configure production rate limits and authentication; verify speech recognition and voice quality on the target Android phone; add native Android speech integration if the WebView does not expose recognition; then implement the document/study-library, spaced-repetition, adaptive rival and analytics phases. The gateway is an integration scaffold until deployed and configured. The app does not currently ship a provider credential or deliver live generative AI out of the box.
 
 All existing XP, levels, quests, streaks, achievements, rival duels, wagers, flashcards, Pomodoro, themes and artwork remain in the existing app code. CI and real-device validation must pass before release.
+
+## 5. Current companion-upgrade implementation
+
+The `sora-companion-upgrade` branch adds the first local action layer while preserving the existing foundation:
+
+- A Planner/Action Center with persistent local tasks and completion tracking.
+- SORA chat commands for starting, pausing and resetting the focus timer; adding, listing and completing tasks; setting in-app reminders; creating custom flashcards; saving Study Library notes; checking local progress; and producing a simple study plan.
+- Optional notification permission request. The Android Capacitor build now includes native local-notification scheduling for future reminders and cancellation when a task is completed; delivery still needs device verification and is subject to Android notification/battery settings. Browser/PWA retains the in-app fallback.
+- Planner data is included in full JSON backup/restore and action assets are included in the offline web shell.
+- The owner's previously approved `sora-icon.webp` remains the canonical SORA artwork and is preserved byte-for-byte for PWA and Android launcher use. The in-app portrait uses that same file to prevent an identity mismatch. Alternate expression renders are not displayed until matching expressions derived from and approved against the canonical artwork are available.
+- Added a user-editable 2,000-character companion memory note. It stays in local preferences and is included in online chat system context only when the learner has configured live AI; the UI explicitly discloses this transfer.
+- Added Cloudflare Worker request-size enforcement (64 KiB) and a required production `CHAT_LIMITER` binding configured for an approximate 20 requests per minute per client IP. The limit is an abuse/cost guard, not authentication or a strict global quota.
+
+This remains a bounded companion, not an unrestricted autonomous agent. The provider-independent tool-call protocol now has a fixed server-side allow-list, argument validation, client-side allow-listed dispatch, action receipts and automated tests. Cloud AI remains unavailable until the gateway is deployed and configured. The gateway still needs a verified identity/session layer and per-user quotas before broad public release. Native Android reminders are integrated but require physical-device verification. Native Android speech, document understanding, richer adaptive rival analytics and actual device validation remain outstanding.

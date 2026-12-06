@@ -46,16 +46,17 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="chat.css">
 <link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="actions.css">
 </head>
 <body>
 
 <header>
 <img class="brand-icon" src="sora-icon.webp" alt="SORA logo"><h1>✦ SORA ✦</h1>
-<p>YOUR ADAPTIVE STUDY RIVAL • SORA 2.0 FOUNDATION</p>
+<p>YOUR AI COMPANION • STUDY PARTNER • RIVAL</p>
 </header>
 
 <div id="sora-wrap">
-<img id="sora-img" src="assets/sora/sora-normal.png" onerror="this.src='sora-icon.webp'" alt="SORA">
+<img id="sora-img" src="sora-icon.webp" alt="SORA">
 </div>
 
 <div id="bubble">Hmph. You're finally here. Let's see if you can beat me today...</div>
@@ -178,10 +179,12 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
 <div class="chat-composer"><div class="chat-mode-row"><label for="sora-chat-mode" style="font-size:11px;color:var(--muted)">MODE</label><select id="sora-chat-mode" aria-label="Chat mode"><option value="chat">Study partner</option><option value="tutor">Tutor</option><option value="socratic">Socratic</option><option value="homework">Homework helper</option><option value="exam">Exam coach</option><option value="challenge">Challenge me</option></select></div>
 <textarea id="sora-chat-input" placeholder="Ask SORA anything about your studies…" aria-label="Message SORA"></textarea><div class="chat-actions"><button id="sora-chat-mic" class="secondary" type="button">🎙 Voice</button><button id="sora-chat-send" type="button">Send</button></div></div>
 </section>
+<p class="planner-help" style="margin:0 14px 12px">Try asking: “start pomodoro”, “add task revise biology”, “remind me to take a break in 30 minutes”, or “create flashcard: question | answer”.</p>
 <details class="chat-settings"><summary>⚙ AI &amp; Voice settings · Adaptive personality · Backup</summary>
 <label for="sora-ai-endpoint">Secure SORA AI gateway URL</label><input id="sora-ai-endpoint" type="url" inputmode="url" placeholder="https://your-sora-gateway.workers.dev" autocomplete="url"><button id="sora-ai-save" class="secondary small" type="button" style="margin-top:8px">Save endpoint</button>
 <p style="font-size:11px;color:var(--muted);line-height:1.5">The AI provider key belongs on the server, never in this app. Without a configured endpoint, SORA keeps your message and offers offline study tools instead of pretending to be live AI.</p>
 <label><input id="sora-auto-speak" type="checkbox" style="width:auto;vertical-align:middle"> Automatically speak AI replies</label>
+<label for="sora-memory">Things SORA should remember about me</label><textarea id="sora-memory" rows="3" maxlength="2000" placeholder="Your preferred learning style, goals, subjects, or helpful context…"></textarea><p style="font-size:11px;color:var(--muted);line-height:1.5">Stored on this device. When live AI is connected, this note is included in chat requests to your configured AI provider. Keep passwords and sensitive information out of it.</p>
 <label for="sora-voice-choice">Device voice</label><select id="sora-voice-choice"><option value="">Automatic natural voice</option></select>
 <label for="sora-voice-rate">Speaking speed</label><input id="sora-voice-rate" type="range" min="0.8" max="1.2" step="0.1" value="1">
 <label for="sora-pref-warmth">Warmth <span id="sora-pref-warmth-value" class="chat-setting-value">3</span></label><input id="sora-pref-warmth" type="range" min="1" max="5" value="3">
@@ -191,6 +194,11 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
 <div class="row"><button id="sora-chat-export" class="secondary" type="button">Export chat</button><button id="sora-backup-export" class="secondary" type="button">Backup all data</button><button id="sora-chat-clear" class="secondary" type="button">Clear chat</button></div>
 <label for="sora-backup-import">Restore SORA backup (JSON)</label><input id="sora-backup-import" type="file" accept="application/json,.json"><p style="font-size:11px;color:var(--muted)">Restoring replaces matching local SORA records on this device. Export a backup first.</p>
 </details></div>
+<div id="page-planner" class="page">
+<section class="planner-hero"><p class="eyebrow">SORA ACTION CENTER</p><h2>Your Planner</h2><p>Tell SORA what you need to do. She can save tasks, track completions and remind you while the app is running.</p><div class="planner-stats"><div><b id="planner-open-count">0</b><span>Open tasks</span></div><div><b id="planner-done-count">0</b><span>Completed</span></div></div></section>
+<section class="planner-panel"><h3>＋ Add a task</h3><div class="planner-entry"><input id="planner-task-input" maxlength="180" placeholder="e.g. Revise Biology chapter 3"><button id="planner-add-task" type="button">Add</button></div><button id="planner-notifications" class="secondary small" type="button" style="margin-top:10px">Enable notifications</button><p class="planner-help">Reminders are stored on this device. In-app reminders work while SORA is open; device notifications depend on Android/WebView support and permission.</p></section>
+<section class="planner-panel"><h3>My tasks</h3><div id="planner-task-list" aria-live="polite"><p class="planner-empty">Loading your tasks…</p></div></section>
+</div>
 <!-- ACHIEVEMENTS -->
 <div id="page-awards" class="page">
   <div class="card"><h3>🏆 Achievements</h3><div id="ach-list"></div></div>
@@ -208,6 +216,7 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
   <button onclick="showPage('cards',this)"><span>🃏</span>Cards</button>
   <button onclick="showPage('chat',this)"><span>✦</span>Chat</button>
   <button onclick="showPage('library',this)"><span>📚</span>Library</button>
+  <button onclick="showPage('planner',this)"><span>🗓️</span>Plan</button>
   <button onclick="showPage('awards',this)"><span>🏆</span>Awards</button>
 </nav>
 
@@ -215,6 +224,7 @@ input,select{width:100%;padding:11px;border:2px solid #ffc2d8;border-radius:12px
 <script src="data/flashcards.js"></script>
 <script src="data/rival.js"></script>
 <script src="app.js"></script>
+<script src="actions.js"></script>
 <script src="chat.js"></script>
 <script src="library.js"></script>
 </body>

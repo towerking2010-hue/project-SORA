@@ -1,0 +1,97 @@
+name: SORA signed Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_label:
+        description: Release label for the artifact (for example 1.5.0)
+        required: true
+        default: 1.5.0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sora-signed-release
+  cancel-in-progress: false
+
+jobs:
+  signed-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify signing secrets are configured
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Required signing secret missing: $name (see docs/ANDROID_RELEASE_SIGNING.md)"; missing=1; fi
+          done
+          [ "$missing" -eq 0 ]
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Run tests
+        run: npm test
+      - name: Prepare web assets
+        run: npm run build:web
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Install approved SORA launcher icon
+        run: node scripts/install-android-icon.mjs
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Decode private release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/sora-signing"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/sora-signing/release.keystore"
+          chmod 600 "$RUNNER_TEMP/sora-signing/release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/sora-signing/release.keystore" >> "$GITHUB_ENV"
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: node scripts/configure-android-signing.mjs
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build signed APK and AAB
+        run: cd android && ./gradlew assembleRelease bundleRelease
+      - name: Verify release signatures
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          APK_SIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          test -s "$APK"
+          test -s "$AAB"
+          test -x "$APK_SIGNER"
+          "$APK_SIGNER" verify --verbose "$APK"
+          jarsigner -verify -strict -certs "$AAB"
+      - name: Upload signed release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: sora-signed-release-${{ inputs.version_label }}
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30

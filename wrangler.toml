@@ -6,5 +6,14 @@ compatibility_date = "2026-12-01"
 # Comma-separated HTTPS origins for the web/PWA deployment.
 # capacitor://localhost and http://localhost are allowed for Capacitor development.
 ALLOWED_ORIGINS = ""
+REQUIRE_RATE_LIMIT = "true"
+
+[[ratelimits]]
+name = "CHAT_LIMITER"
+namespace_id = "481206"
+
+[ratelimits.simple]
+limit = 20
+period = 60
 # Set AI_BASE_URL and AI_MODEL here only if they are non-secret.
 # Set AI_API_KEY with: npx wrangler secret put AI_API_KEY
