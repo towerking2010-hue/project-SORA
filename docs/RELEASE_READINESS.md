@@ -7,8 +7,8 @@ Last reviewed: 2026-12-06
 - The owner has confirmed that the current SORA app works in their use.
 - Branch: `sora-companion-upgrade`; pull request: [#3](https://github.com/towerking2010-hue/project-SORA/pull/3).
 - The current branch head and reviewable change history are shown on [pull request #3](https://github.com/towerking2010-hue/project-SORA/pull/3).
-- GitHub Actions run [#227](https://github.com/towerking2010-hue/project-SORA/actions/runs/47663449019), completed successfully on commit `7c7d3ad0cea03436203a1b31c66fffdfb58c3172`. It passed smoke tests, web build, Capacitor Android generation/sync and Android debug APK build. The uploaded debug APK is available as workflow artifact `sora-debug-apk` (artifact ID `15993337910`, expires 2026-12-20).
-- The regular CI pipeline produces a **debug APK**, not a signed production release. A separate manual signed-release workflow now builds APK and AAB after the four Android signing secrets are configured; it has not yet been run because no keystore has been supplied. Signature verification calls the Android SDK's versioned `apksigner` path explicitly.
+- GitHub Actions run [#232](https://github.com/towerking2010-hue/project-SORA/actions/runs/47663900630) completed successfully on commit `45f965905b90c41488d0a564cba9abb74b0809fc`. All steps passed: smoke tests, web build, Android project generation, launcher icon installation, Capacitor sync, debug APK build and artifact upload. The resulting debug APK artifact is `sora-debug-apk` (artifact ID `15994061177`, expires 2026-12-20).
+- The regular CI pipeline produces a **debug APK**, not a signed production release. A separate manual signed-release workflow builds APK and AAB after the four Android signing secrets are configured; it has not yet been run because no keystore has been supplied. Signature verification calls the Android SDK's versioned `apksigner` path explicitly.
 - The canonical approved `sora-icon.webp` remains the single source for the app icon and in-app portrait.
 
 ## What is usable now
